@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#68e3e8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>喵喵节拍 · 你能踩准几拍？</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+html,body,main{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(160deg,#b9f6ee,#c9eeff);font-family:"Arial Rounded MT Bold","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#17213b}
+main{position:fixed;inset:0;display:grid;place-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#pattern{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#game{display:block;position:relative;aspect-ratio:9/16;overflow:hidden;isolation:isolate;box-shadow:0 12px 56px #0b75932e;outline:0;background:#63dfe9}
+#stage{display:block;width:100%;height:100%;overflow:hidden}
+#stage text{text-anchor:middle;font-weight:900;stroke-linejoin:round;paint-order:stroke fill;pointer-events:none}
+#stage .letter{fill:#fff;stroke:#18213c;stroke-width:5;paint-order:stroke fill}
+.hudBtn{cursor:pointer;outline:none}
+.hudBtn:active{transform:translateY(2px)}
+.hudBtn:focus-visible>circle{stroke:#ff3674;stroke-width:4}
+#touch{cursor:pointer}
+#toast,.effect{pointer-events:none}
+[hidden]{display:none!important}
+#sheet{position:absolute;inset:0;display:grid;place-items:center;background:#111c3e80;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#card{width:82%;padding:0 5.5% 6%;border:.22em solid #19223b;border-radius:1.9em;box-shadow:inset 0 -.42em #91dcf8,0 .46em 0 #17233d;background:#fffcf3;position:relative;text-align:center;animation:pop .24s cubic-bezier(.2,.74,.48,1.25) both}
+@keyframes pop{0%{opacity:.1;transform:scale(.78) translateY(1em)}100%{opacity:1;transform:none}}
+#medal{width:59%;margin:-27% auto -.55em;display:block}
+#reason{font-weight:800;font-size:.91em;letter-spacing:.14em;color:#50617e;margin:.28em 0 .12em}
+h1{margin:0 0 .16em;line-height:1.3;font-size:2.06em;font-weight:1000;letter-spacing:.03em;-webkit-text-stroke:.032em;transform:rotate(-3deg)}
+#finalScore{font:bold 3.2em/1.13 "Arial Black",Arial,sans-serif;color:#ffb827;letter-spacing:.02em;-webkit-text-stroke:.1em #18213c;paint-order:stroke fill;text-shadow:0 .07em 0 #18213c}
+#finalScore::after{content:"分";font-size:.4em;color:#18213c;-webkit-text-stroke:.04em;text-shadow:none;margin-left:.25em}
+#totals{margin:.84em 0 1.1em;padding:.82em .2em .7em;border-radius:1em;background:#e1f8fa;font-size:.85em;font-weight:900}
+#comboRecord{font-size:1.37em;line-height:1.1;margin:0 0 .38em}
+#breakdown{font-size:1.03em;color:#405570;word-spacing:.15em}
+button{font:inherit;cursor:pointer;border:.15em solid #19223b;background:#ffdc42;border-radius:2em;color:#18213c;box-shadow:0 .17em #19223b,inset 0 .15em #fff29a,inset 0 -.22em #ffa739;display:flex;align-items:center;justify-content:center;width:100%;gap:.32em;padding:.47em 0 .54em;font-size:1.55em;font-weight:1000;letter-spacing:.05em;-webkit-text-stroke:.026em;margin:.38em 0 .24em;line-height:1.25}
+button:active{transform:translateY(.14em);box-shadow:inset 0 .1em #fff29a,inset 0 -.14em #ffa739}
+#retry{font-size:1.1em;background:white;box-shadow:0 .16em #19223b,inset 0 -.2em #c1eef3;margin-top:.85em}
+button svg{width:1.04em;height:1.04em}
+@media(max-aspect-ratio:9/16){
+  body{background:linear-gradient(#53dbe6 30%,#3fc5e9 70%)}
+  #pattern{opacity:.6}
+  #game{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){#card{animation:none}}
+</style>
+</head>
+<body>
+<svg id="pattern" aria-hidden="true"><defs>
+  <pattern id="paper" width="176" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+    <g fill="#50bbc5">
+      <path d="M36 26Q40 26 40 30V51a9 7 -25 1 1-5-6V28ZM37 32l18-3v6l-18 3Z"/>
+      <path d="M120 57q2 12 11 13q-9 2-11 13q-2-11-11-13q9-1 11-13M23 118q1 8 8 10q-7 1-8 9q-2-8-8-9q6-2 8-10"/>
+      <g transform="translate(118,139) rotate(30)"><path d="M-10 1C-17 9-9 15-4 13Q0 11 4 13C13 16 17 8 10 1Q0-13-10 1Z"/><ellipse cx="-14" cy="-4" rx="4" ry="6"/><ellipse cx="-5" cy="-12" rx="4" ry="6"/><ellipse cx="5" cy="-12" rx="4" ry="6"/><ellipse cx="14" cy="-4" rx="4" ry="6"/></g>
+      <circle cx="71" cy="89" r="4"/><circle cx="145" cy="14" r="3"/>
+    </g>
+  </pattern>
+</defs><rect width="100%" height="100%" fill="url(#paper)" opacity=".15"/></svg>
+<main>
+<div id="game" aria-label="喵喵节拍，黑块到黄线时点击所在轨道，键盘可用 D F J K">
+<svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 800" aria-label="四轨节奏游戏">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#53dbe6"/><stop offset=".34" stop-color="#91f6e5"/><stop offset="1" stop-color="#3fc5e9"/></linearGradient>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#394260"/><stop offset=".54" stop-color="#242940"/><stop offset="1" stop-color="#15192f"/></linearGradient>
+  <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#fff787"/><stop offset=".56" stop-color="#ffdc3b"/><stop offset="1" stop-color="#ffa531"/></linearGradient>
+  <linearGradient id="heartRed" x2="0" y2="1"><stop stop-color="#ff8da7"/><stop offset=".55" stop-color="#ff557a"/><stop offset="1" stop-color="#fc325d"/></linearGradient>
+  <linearGradient id="pitch" x2="0" y2="1"><stop stop-color="#b9e4f5"/><stop offset=".1" stop-color="#f1fbff"/><stop offset="1" stop-color="#f9fdff"/></linearGradient>
+  <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="bandGlow" x2="0" y2="1"><stop stop-color="#fff675" stop-opacity="0"/><stop offset=".77" stop-color="#ffea40" stop-opacity=".76"/><stop offset="1" stop-color="#ffcf34" stop-opacity=".17"/></linearGradient>
+  <linearGradient id="pressGlow" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+  <mask id="litKeys" maskUnits="userSpaceOnUse" x="18" y="367" width="414" height="300"><rect x="18" y="367" width="414" height="300" fill="url(#pressGlow)"/></mask>
+  <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="6" cy="6" r="1.55" fill="#fff" opacity=".42"/></pattern>
+  <pattern id="checks" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0h10v10H0M10 10h10v10H10" fill="#fff" opacity=".32"/></pattern>
+  <path id="spark" d="M0-12Q1-2 10 0Q1 2 0 12Q-2 2-10 0Q-1-2 0-12Z" stroke-linejoin="round"/>
+  <path id="star" d="M-2-14Q0-18 2-14L5-7L13-6Q18-6 15-2L9 4L10 12Q11 16 7 14L0 10L-7 14Q-11 16-10 12L-9 4L-15-2Q-18-6-13-6L-5-7Z" stroke-linejoin="round"/>
+  <path id="quaver" d="M-4-16Q-4-21 1-20L15-17Q18-16 18-13V-10Q18-7 14-8L3-11V9C3 19-14 22-15 14C-17 7-8 4-4 5Z" stroke-linejoin="round"/>
+  <g id="paw">
+    <path d="M-16 5C-22 14-16 23-6 20C-2 19 2 19 6 20C16 23 22 14 16 5L10-2C5-9-5-9-10-2Z"/>
+    <ellipse cx="-19" cy="-7" rx="5.6" ry="7.6" transform="rotate(-29 -19 -7)"/><ellipse cx="19" cy="-7" rx="5.6" ry="7.6" transform="rotate(29 19 -7)"/>
+    <ellipse cx="-7.5" cy="-16" rx="5.6" ry="7.6" transform="rotate(-11 -7.5 -16)"/><ellipse cx="7.5" cy="-16" rx="5.6" ry="7.6" transform="rotate(11 7.5 -16)"/>
+  </g>
+  <g id="heart">
+    <path d="M0-8C-9-20-23-4-8 7L-2 12Q0 14 2 12L8 7C23-4 9-20 0-8Z" stroke="#20223b" stroke-width="2.7" fill="url(#heartRed)"/>
+    <path d="M-10-3Q-10-7-6-7" stroke="#ffe0da" stroke-width="3" stroke-linecap="round" fill="none"/>
+  </g>
+  <g id="cans" stroke="#171c35" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="-72" y="-3" width="24" height="43" rx="10" fill="#e78234" stroke-width="4" transform="rotate(-7 -60 18)"/>
+    <rect x="-78" y="1" width="19" height="34" rx="8.5" fill="url(#gold)" stroke-width="3.6" transform="rotate(-6 -68 18)"/>
+    <path d="M-73 13v-1q0-6 5-6" stroke="#fffbd4" stroke-width="3.5" fill="none"/>
+  </g>
+  <g id="kitty" stroke="#171c35" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The arch and the two ear pads sit behind the head. -->
+    <path d="M-67 11C-69-73 69-73 67 11" fill="none" stroke-width="15"/>
+    <path d="M-67 11C-69-73 69-73 67 11" fill="none" stroke="#ffba24" stroke-width="8"/>
+    <path d="M-63-12C-45-57 43-57 62-12" fill="none" stroke="#fff277" stroke-width="4"/>
+    <path d="M-54-2Q-58-24-54-42Q-52-52-44-48Q-31-42-21-31Q0-37 22-31Q35-43 47-47Q55-50 56-41Q59-17 54-1C63 8 64 29 53 41C36 60-36 60-53 41C-66 27-63 9-54-2Z" fill="url(#fur)"/>
+    <path d="M-48-17Q-51-26-49-38Q-48-41-45-39Q-37-35-32-28Q-41-25-48-17M48-17Q51-26 50-38Q49-40 46-39Q38-35 33-28Q42-25 48-17" fill="#ff93aa" stroke="none"/>
+    <path d="M-26-23Q-11-31 8-28" stroke="#515d79" fill="none" stroke-width="5"/>
+    <g fill="none" stroke="#191a30"><path d="M-15-30l3 9M-1-32l1 13M13-30l-2 8" stroke-width="5.5"/></g>
+    <use href="#cans"/><use href="#cans" transform="scale(-1 1)"/>
+    <g id="cheeks" stroke="none" fill="#ff8e9d">
+      <ellipse cx="-35" cy="22" rx="9" ry="4.8"/><ellipse cx="35" cy="22" rx="9" ry="4.8"/>
+    </g>
+    <path d="M-38 22l1-2m3 3 1-2m66 1 1-2m3 3 1-2" stroke="#ffd9d5" stroke-width="1.8"/>
+    <g id="eyes" stroke="#fffbdf" fill="none" stroke-width="5.6">
+      <path d="M-34 11Q-26-5-18 11M18 11Q26-5 34 11"/>
+    </g>
+    <path d="M-9 17Q-7 33 0 32Q8 32 9 17Z" fill="#ff8091" stroke-width="2"/>
+    <path d="M-14 14Q-11 24 0 15Q11 24 14 14" stroke="#fffbe8" fill="none" stroke-width="3.6"/>
+    <path d="M-3 10Q0 8 3 10L0 13Z" stroke="#ffaca5" fill="#ffaca5" stroke-width="1.7"/>
+    <path d="M-47 27l-13 2m14 5-11 4m104-11 13 2m-14 5 11 4" stroke="#141830" stroke-width="3"/>
+    <use href="#star" fill="url(#gold)" stroke-width="3.4" transform="translate(40 -17) rotate(14) scale(.61)"/>
+  </g>
+  <g id="mitten" stroke="#18223b" stroke-linecap="round">
+    <path d="M-18-1C-18-18 18-18 18-1C18 15-18 15-18-1Z" fill="#fffaf0" stroke-width="3.7"/>
+    <path d="M-13 4Q0 8 13 4Q1 14-13 4" fill="#d2e6f1" stroke="none"/>
+    <path d="M-5 9v-5M5 9v-5" stroke-width="2.6"/>
+  </g>
+  <g id="note">
+    <rect x="-45" y="-38" width="90" height="86" rx="14" fill="#495473" opacity=".18"/>
+    <rect x="-44" y="-42" width="88" height="85" rx="13" fill="#0d1022" stroke="#0d1022" stroke-width="2.7"/>
+    <rect x="-42.8" y="-41" width="85.6" height="78" rx="11.6" fill="url(#fur)"/>
+    <path d="M-40-27Q-40-38-29-38H29Q40-38 40-27V-16Q4-3-40-12Z" fill="url(#shine)" opacity=".48"/>
+    <path d="M-36-28Q-36-35-28-35H-16M-10-35h2" fill="none" stroke="#8791ae" stroke-width="3.4" stroke-linecap="round"/>
+    <use href="#paw" transform="translate(0 1) rotate(-12) scale(.87)" fill="#636f8f" opacity=".82"/>
+    <path d="M-11 31H11" fill="none" stroke="#8993ae" stroke-width="3" stroke-linecap="round" opacity=".63"/>
+  </g>
+  <g id="finger" stroke="#15213a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 45L-4 43Q-10 42-10 37Q-9 31-3 31L7 30L-4 7Q-7 0-2-2Q3-5 6 3L15 18Q19 11 25 16Q31 12 36 19Q43 17 46 24Q52 34 49 43L47 51L24 61Q17 51 7 45Z" fill="#fffefb"/>
+    <path d="M17 49Q33 50 48 34Q49 42 45 49L26 58Z" stroke="none" fill="#d4e8ff"/>
+    <path d="M21 57L47 45Q51 43 53 47L55 52Q57 56 53 58L28 69Q24 71 22 67L19 62Q18 59 21 57Z" fill="#ffb42f"/>
+    <path d="M13 15l4 8m7-8 3 5m8-3 2 4" fill="none" stroke-width="2.5"/>
+  </g>
+  <clipPath id="field"><rect x="18" y="187" width="414" height="483" rx="10"/></clipPath>
+  <clipPath id="window"><rect x="18" y="187" width="414" height="540" rx="10"/></clipPath>
+</defs>
+<rect width="450" height="800" fill="url(#sky)"/>
+<path fill="url(#dots)" d="M0 0H450V121L260 175 0 138ZM0 724H450V800H0Z"/>
+<g fill="#fafff8" opacity=".9">
+  <path d="M0 104Q18 99 33 119C41 106 65 111 69 131Q89 119 105 144Q131 126 152 150L221 230H0Z"/>
+  <path d="M450 95Q422 94 416 113C397 104 377 114 376 135Q358 124 342 141Q321 119 295 145L262 224H450Z"/>
+</g>
+<g fill="#c3f3f7"><path d="M0 141Q21 123 42 142Q62 137 67 157Q88 147 101 164Q127 131 149 160H303Q323 140 341 162Q357 140 376 157Q391 133 408 143Q422 121 450 133V211H0Z"/></g>
+<g stroke="#17223e">
+  <use id="n1" href="#quaver" fill="url(#gold)" stroke-width="3.6" transform="translate(122 92) rotate(-19) scale(.87)"/>
+  <g id="n2" transform="translate(329 86) rotate(14) scale(.82)" stroke-width="3.7" fill="#fd7499" stroke-linejoin="round">
+    <path d="M-14-15Q-14-19-10-19L16-24Q20-24 20-20V7C20 19 1 20 1 12Q1 4 13 5V-13L-7-9V14C-7 25-26 27-26 18Q-26 11-14 11Z"/>
+  </g>
+  <use href="#spark" transform="translate(389 84) scale(.85)" stroke-width="2" fill="white"/>
+  <use href="#spark" transform="translate(51 81) scale(.8)" stroke-width="2" fill="white"/>
+</g>
+<g fill="#fff"><use href="#spark" transform="translate(85 102) scale(.56)"/><use href="#spark" transform="translate(289 76) scale(.78)"/><use href="#spark" transform="translate(134 134) scale(.65)"/><use href="#spark" transform="translate(424 75) scale(.55)"/></g>
+<g id="equalizer" stroke-linecap="round"></g>
+<g id="dj" transform="translate(225 128)"><use href="#kitty"/></g>
+<!-- Scoreboard -->
+<g id="hud">
+  <rect x="15" y="19" width="116" height="41" rx="20.5" fill="#1c2540"/>
+  <rect x="15" y="16" width="116" height="40" rx="20" fill="#fffdf3" stroke="#18203a" stroke-width="3.4"/>
+  <use href="#heart" id="hp0" x="39" y="36"/><use href="#heart" id="hp1" x="73" y="36"/><use href="#heart" id="hp2" x="107" y="36"/>
+  <g transform="translate(232 38) skewX(-7)" font-family="Arial Black,Arial,sans-serif" letter-spacing="1">
+    <text y="15" id="scoreShadow" font-size="40" class="letter" style="stroke-width:8;fill:#192139">000000</text>
+    <text y="12" id="score" font-size="40" class="letter" style="stroke-width:6">000000</text>
+  </g>
+  <g transform="translate(358 36)">
+    <circle cy="4" r="21" fill="#18203a"/>
+    <g id="volume" class="hudBtn" role="button" aria-label="静音" tabindex="0">
+      <circle r="21" fill="#fffcf1" stroke="#18203a" stroke-width="3.5"/>
+      <path fill="#19223a" d="M-13-4Q-13-6-11-6H-7L0-11Q2-12 2-9V9Q2 12 0 11L-7 6H-11Q-13 6-13 4Z"/>
+      <path id="waves" d="M6-5Q10 0 6 5M10-9Q17 0 10 9" stroke="#19223a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g transform="translate(414 36)">
+    <circle cy="4" r="21" fill="#18203a"/>
+    <g id="pause" class="hudBtn" role="button" aria-label="暂停" tabindex="0">
+      <circle r="21" fill="#fffcf1" stroke="#18203a" stroke-width="3.5"/>
+      <path d="M-5-8V8M5-8V8" stroke="#19223a" stroke-linecap="round" stroke-width="6.5"/>
+    </g>
+  </g>
+  <g transform="translate(73 130)">
+    <g id="chain">
+      <text id="combo" x="-18" y="10" class="letter" style="stroke-width:6" font-size="38" font-family="Arial,sans-serif" font-style="italic">0</text>
+      <text x="25" y="8" font-size="19" fill="#19213c" stroke="#fff" stroke-width="4">连击</text>
+    </g>
+    <g transform="translate(0 28)">
+      <rect x="-30" y="-12" width="60" height="24" rx="12" fill="#19213c"/>
+      <path d="M-15-8H-7L-13-1H-8L-19 9L-17 2H-22Z" fill="#ffde2c" stroke="#ffde2c" stroke-linejoin="round"/>
+      <text id="multi" x="7" y="6.5" font-size="18" font-family="Arial,sans-serif" fill="#ffeb64">×1</text>
+    </g>
+  </g>
+  <g transform="translate(376 129)">
+    <g transform="translate(-34 -2) rotate(-12)" stroke="#17213b" stroke-linecap="round" stroke-width="3">
+      <path d="M-3-16h6M0-16v5" stroke-width="4"/>
+      <circle r="11.5" fill="url(#gold)"/>
+      <path d="M0-6v6l4 3" fill="none"/>
+    </g>
+    <text class="letter" id="clock" x="3" y="10" font-size="31" font-family="Arial,sans-serif" font-style="italic">30</text>
+    <text x="38" y="9" font-size="18" fill="#19213c" stroke="white" stroke-width="4">秒</text>
+    <rect x="-43" y="22" width="86" height="12" rx="6" fill="#19213c"/>
+    <rect id="timeBar" x="-40" y="25" width="80" height="6" rx="3" fill="#ffde38"/>
+  </g>
+</g>
+<!-- Four lanes -->
+<g stroke="#19233d">
+  <rect x="8" y="179" width="434" height="605" rx="23" stroke-width="4" fill="#18233d"/>
+  <rect x="8" y="176" width="434" height="603" rx="22" stroke-width="4.5" fill="#86d8ee"/>
+  <rect x="10.5" y="178.5" width="429" height="592" rx="19.5" stroke="none" fill="#edffff"/>
+  <rect x="16" y="185" width="418" height="565" rx="15" fill="#1a2540" stroke-width="3"/>
+</g>
+<g clip-path="url(#window)">
+  <rect x="18" y="187" width="414" height="534" fill="url(#pitch)"/>
+  <path d="M121.5 187H225V710H121.5ZM328.5 187H432V710H328.5Z" fill="#6e9ccd" opacity=".09"/>
+  <path d="M121.5 187V710M225 187V710M328.5 187V710" stroke="#b6cfde" stroke-width="2"/>
+  <g id="gridLines" opacity=".7"></g>
+  <g id="laneFx" mask="url(#litKeys)"></g>
+  <rect x="18" y="515" width="414" height="133" fill="url(#bandGlow)"/>
+  <rect x="18" y="596" width="414" height="28" fill="#ffed69"/>
+  <rect x="18" y="596" width="414" height="28" fill="url(#checks)"/>
+  <path d="M18 610H432" stroke="#19213c" stroke-width="10"/>
+  <path d="M18 610H432" stroke="#ffcc0b" stroke-width="5.5"/>
+  <path d="M18 609H432" stroke="#fff5a1" stroke-width="2"/>
+  <path id="target" visibility="hidden" stroke-linejoin="round" fill="none" stroke-width="5" stroke="#ffad15"/>
+  <g id="blocks" clip-path="url(#field)"></g>
+  <path d="M18 187H432V192H18Z" fill="#1e3352" opacity=".14"/>
+</g>
+<use id="leftPaw" href="#mitten" x="179" y="177"/><use id="rightPaw" href="#mitten" x="271" y="177"/>
+<path transform="translate(0 -15)" d="M5 612Q5 606 11 610L29 622Q33 625 29 628L11 640Q5 644 5 638ZM445 612Q445 606 439 610L421 622Q417 625 421 628L439 640Q445 644 445 638Z" fill="url(#gold)" stroke="#17213b" stroke-width="3.5"/>
+<rect x="15" y="662" width="420" height="90" rx="14" fill="#19213c"/>
+<g id="keys"></g>
+<g transform="translate(225 764)">
+  <text y="5" font-size="14.2" fill="#355275" letter-spacing="2">喵喵节拍</text>
+  <g fill="#5189a3"><path d="M-151 0h88M63 0h88" stroke-width="5.5" stroke="#5189a3" stroke-dasharray="0 10" stroke-linecap="round"/>
+  <use href="#quaver" transform="translate(-47 0) rotate(-12) scale(.36)"/><use href="#quaver" transform="translate(47 0) rotate(12) scale(.36)"/></g>
+</g>
+<g id="guide" visibility="hidden">
+  <g transform="translate(290 570) rotate(-6)">
+    <path d="M-38-21H35Q54-21 54 0Q54 20 35 20H-31L-59 30L-51 11Q-58-14-38-21Z" fill="#19213c" stroke="#19213c" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-38-25H35Q54-25 54-4Q54 16 35 16H-31L-59 26L-51 7Q-58-18-38-25Z" fill="url(#gold)" stroke="#19213c" stroke-width="3.6" stroke-linejoin="round"/>
+    <text y="4" font-size="23" stroke="#19213c" stroke-width="1.3" fill="#19213c" letter-spacing="1">点黑块</text>
+  </g>
+  <g id="tapHand"><path d="M-16-7l-7-4M-8-15l-4-8M4-17l2-7" stroke="#ffe437" stroke-width="4.5" stroke-linecap="round"/><use href="#finger"/></g>
+</g>
+<g id="burst"><circle id="ring" r="24" fill="none" stroke-width="5" stroke="#ffbf29"/></g>
+<g id="toast" opacity="0" transform="translate(225 474)">
+  <text id="callShadow" y="4" class="letter" font-size="35" style="stroke-width:10">完美！</text>
+  <text id="call" class="letter" font-size="35" style="stroke-width:6">完美！</text>
+</g>
+<rect id="touch" x="0" y="170" width="450" height="630" fill="transparent"/>
+</svg>
+<section role="dialog" aria-modal="true" aria-labelledby="title" id="sheet" hidden>
+  <div id="card">
+    <svg id="medal" viewBox="-104 -69 208 132" aria-hidden="true">
+      <use href="#star" fill="url(#gold)" stroke="#171d33" stroke-width="3.2" transform="translate(-84 -31) rotate(-18) scale(.96)"/>
+      <use href="#star" fill="url(#gold)" stroke="#171d33" stroke-width="3.2" transform="translate(83 -36) rotate(12) scale(.9)"/>
+      <use href="#kitty"/>
+    </svg>
+    <p id="reason"></p>
+    <h1 id="title"></h1>
+    <div id="results">
+      <div id="finalScore"></div>
+      <div id="totals"><div id="comboRecord"></div><div id="breakdown"></div></div>
+    </div>
+    <button id="go" type="button"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 14a10.5 10.5 0 1 1-4-6L26 12M27 4v9h-9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none"/></svg><span id="goLabel">再来一局</span></button>
+    <button id="retry" hidden type="button">重新开始</button>
+  </div>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+// ===== 换谱从这里开始。原创曲《猫爪汽水》 =====
+// 每行 4 拍。数组中的一项是 [第几拍, 从左到右第几条轨道, MIDI 音高]。
+// 从第 0 拍计时，按先后排列。0.5 表示半拍，一拍的秒数 = 60 / bpm。
+// 例：[2,1,74] 在第 2 拍（这里是 0.9375 秒）到达左侧第一轨的判定线。
+// 保留第 0 拍作为首击。改第一列换节奏，改第二列换位置，改第三列换旋律。
+const SONG = {
+  bpm: 128,
+  beats: 64,  // 总时长 = beats × 60 / bpm，最后一个音符要留出判定时间
+  chart: [
+    [0,2,76],  [1,3,79],  [2,1,74],  [3,4,81],
+    [4,2,76],  [5,3,72],  [6,1,69],  [7,2,72],
+    [8,1,74],  [9,2,76],  [10,3,77], [11,4,81],
+    [12,3,79], [13,1,74], [14,2,71], [15,3,74],
+
+    [16,2,76], [17,3,79], [18,1,74], [19,3,83], [19.5,4,81],
+    [20,3,76], [21,2,72], [22,1,69], [23,2,72],
+    [24,4,79], [25,3,76], [26,2,74], [27,1,71],
+    [28,2,72], [29,3,76], [29.5,4,79], [30,3,76], [31,2,72],
+
+    [32,4,81], [33,2,76], [34,3,77], [35,1,72], [35.5,2,76],
+    [36,1,74], [37,2,79], [37.5,3,81], [38,4,83], [39,3,79],
+    [40,1,71], [41,2,76], [42,3,79], [43,4,83],
+    [44,3,81], [44.5,2,79], [45,1,76], [46,3,74], [47,2,72],
+
+    [48,1,74], [49,3,77], [50,4,76], [51,3,72], [51.5,2,69],
+    [52,1,71], [53,2,74], [53.5,3,79], [54,4,76], [55,2,74],
+    [56,3,76], [57,4,79], [58,2,74], [59,3,81], [59.5,4,79],
+    [60,3,76], [61,2,74], [62,1,71], [63,2,72]
+  ],
+  // 原创伴奏，每小节一组 [低音, 和弦音1, 和弦音2, 和弦音3]，沿用 MIDI 音高。
+  backing: [
+    [36,52,55,59], [41,52,57,60], [38,53,57,60], [43,53,59,62],
+    [36,52,55,59], [41,52,57,60], [40,55,59,62], [45,55,60,64],
+    [41,52,57,60], [43,53,59,64], [40,55,59,62], [45,55,60,64],
+    [38,53,57,60], [43,53,59,62], [36,52,55,59], [36,52,55,60]
+  ]
+};
+// ===== 换谱区结束 =====
+
+class Music {
+  constructor() {
+    this.beat = 60 / SONG.bpm;
+    this.t = 0;
+    this.events = SONG.chart.map(([b, lane, pitch], i) => {
+      const next = SONG.chart[i + 1];
+      return { at: b * this.beat, pitch, gap: ((next ? next[0] : SONG.beats) - b) * this.beat };
+    });
+    for (let i = 0; i < SONG.beats * 2; i++)
+      this.events.push({ at: i * this.beat / 2, step: i });
+    this.events.sort((a,b) => a.at - b.at);
+  }
+  hz(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  // 首次触摸时才申请声音。没有音频设备时，游戏仍按实时时钟走。
+  open() {
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        const c = this.ctx = new Audio({ latencyHint: 'interactive' });
+        this.master = c.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.9;
+        this.master.connect(c.destination);
+        this.noise = c.createBuffer(1, Math.ceil(c.sampleRate * 0.18), c.sampleRate);
+        const samples = this.noise.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      }
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    } catch (_) { this.ctx = null; }
+  }
+  mute(value) {
+    this.muted = !!value;
+    if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime, 0.005);
+  }
+  // 每次重开、暂停、结算都切断原有的音轨，避免预排的鼓点或尾音跨局。
+  resetBus() {
+    clearInterval(this.timer);
+    const old = this.bus;
+    if (old) {
+      old.gain.setTargetAtTime(0, old.context.currentTime, 0.003);
+      setTimeout(() => old.disconnect(), 32);
+    }
+    this.bus = null;
+  }
+  newBus() {
+    this.bus = this.ctx.createGain();
+    this.bus.connect(this.master);
+  }
+  start() {
+    this.resetBus();
+    this.t = 0;
+    this.resume();
+  }
+  resume() {
+    if (this.live && this.bus) this.resetBus();
+    this.open();
+    this.live = true;
+    this.wall = performance.now() / 1000 - this.t;
+    if (!this.ctx) return;
+    this.newBus();
+    this.origin = this.ctx.currentTime - this.t + 0.004;
+    this.next = 0;
+    while (this.next < this.events.length && this.events[this.next].at < this.t - 0.001) this.next++;
+    this.pump();
+    this.timer = setInterval(() => this.pump(), 32);
+  }
+  time() {
+    if (this.live) {
+      const stamp = performance.now() / 1000;
+      const c = this.ctx;
+      if (c && c.state === 'running') {
+        this.t = Math.max(this.t, c.currentTime - this.origin);
+        this.wall = stamp - this.t;
+      } else {
+        this.t = Math.max(this.t, stamp - this.wall);
+      }
+    }
+    return this.t;
+  }
+  pause() {
+    this.time();
+    this.live = false;
+    this.resetBus();
+  }
+  // 以 Web Audio 的采样时钟提前排程，画面和判定通过 time() 读取同一时钟。
+  pump() {
+    const c = this.ctx;
+    const now = this.time();
+    if (!this.live || !c) return;
+    if (c.state === 'running' && now - (c.currentTime - this.origin) > 0.085) {
+      // 某些内嵌浏览器会延迟很久才给出声音权限。
+      this.resume();
+      return;
+    }
+    while (this.next < this.events.length && this.events[this.next].at <= now + 0.15) {
+      const e = this.events[this.next++];
+      if (e.at < now - 0.045 || (c.state !== 'running' && now > 0.08)) continue;
+      this.playEvent(e, Math.max(c.currentTime, this.origin + e.at));
+    }
+  }
+  envelope(source, at, level, duration, attack) {
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + attack);
+    g.gain.exponentialRampToValueAtTime(level * 0.22, at + duration * 0.56);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    source.connect(g);
+    g.connect(this.bus);
+  }
+  tone(at, freq, level, duration, wave = 'sine', to = freq, attack = 0.004) {
+    const o = this.ctx.createOscillator();
+    o.type = wave;
+    o.frequency.setValueAtTime(freq, at);
+    if (to !== freq) o.frequency.exponentialRampToValueAtTime(to, at + duration * 0.48);
+    this.envelope(o, at, level, duration, attack);
+    o.start(at);
+    o.stop(at + duration);
+  }
+  hiss(at, cutoff, level, duration) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = cutoff;
+    f.Q.value = 0.45;
+    s.connect(f);
+    this.envelope(f, at, level, duration, 0.001);
+    s.start(at);
+    s.stop(at + duration);
+  }
+  playEvent(e, at) {
+    if (e.pitch != null) {
+      // 玻璃琴般的短泛音叠在较柔和的三角波上。
+      const f = this.hz(e.pitch);
+      this.tone(at, f, 0.14, Math.min(e.gap * 1.04, 0.64), 'triangle');
+      this.tone(at, f * 2.004, 0.042, 0.17);
+      this.tone(at, f * 3.01, 0.023, 0.105);
+      return;
+    }
+    const step = e.step % 8, bar = Math.floor(e.step / 8);
+    const chord = SONG.backing[bar % SONG.backing.length];
+    const ending = e.step >= SONG.beats * 2 - 2;
+    if (ending && step % 2) return;
+    if (step === 0 || step === 4 || (bar % 4 === 3 && step === 3) || ending) {
+      this.tone(at, 160, 0.31, 0.185, 'sine', 48, 0.001);
+      this.tone(at, 93, 0.12, 0.26, 'sine', 47);
+    }
+    if ((step === 2 || step === 6) && !ending) {
+      this.tone(at, 247, 0.1, 0.115, 'triangle', 153);
+      this.hiss(at, 1180, 0.15, 0.135);
+      this.hiss(at + 0.014, 2330, 0.10, 0.095);
+    }
+    if (step % 2) this.hiss(at, 6900, 0.098, step === 7 ? 0.106 : 0.064);
+    if (step === 0 || step === 3 || step === 4 || step === 7 || ending) {
+      const f = this.hz(chord[0] + (step === 3 ? 7 : step === 7 ? 12 : 0));
+      const duration = this.beat * (step % 2 ? 0.42 : 1.11);
+      this.tone(at, f, 0.19, duration, 'triangle');
+      this.tone(at, f * 2, 0.066, duration);
+    }
+    if (step === 1 || step === 5 || (bar >= 4 && step === 3) || ending) {
+      for (let i = 1; i < chord.length; i++) {
+        this.tone(at + i * 0.003, this.hz(chord[i]), 0.057,
+          this.beat * (ending ? 1.1 : 0.58), 'triangle', undefined, 0.008);
+      }
+    }
+  }
+  hit(midi, perfect) {
+    if (!this.bus || this.muted) return;
+    const at = this.ctx.currentTime, f = this.hz(midi) * 2;
+    this.tone(at, f, 0.092, 0.115, 'sine', f, 0.001);
+    this.tone(at, f * 1.504, 0.046, 0.074, 'sine', f * 1.504, 0.001);
+    if (perfect) this.tone(at + 0.025, f * 2, 0.036, 0.16);
+  }
+  miss() {
+    if (!this.bus || this.muted) return;
+    const at = this.ctx.currentTime;
+    this.tone(at, 199, 0.24, 0.25, 'triangle', 69);
+    this.tone(at + 0.041, 148, 0.16, 0.23, 'triangle', 58);
+  }
+  end(win) {
+    this.pause();
+    if (!this.ctx || this.muted) return;
+    this.newBus();
+    const at = this.ctx.currentTime;
+    if (!win) this.miss();
+    const notes = win ? [72, 76, 79, 84] : [55, 51, 48];
+    notes.forEach((p,i) => {
+      const t = at + i * (win ? 0.093 : 0.14);
+      this.tone(t, this.hz(p), 0.15, i === notes.length - 1 ? 0.52 : 0.24, 'triangle');
+      this.tone(t, this.hz(p + 12), 0.047, 0.17);
+    });
+  }
+}
+
+// ===== 手感设置（时间单位为秒）=====
+const RULES = {
+  perfect: .085, good: .18, lives: 3, // 误差 ±85ms 完美，±180ms 良好
+  levels: [0,5,12,24],             // 对应 ×1、×2、×3、×4
+  step: 118,                       // 每拍下落的距离（画布宽度为 450）
+  intro: .72                       // 首块滑到黄线上等待首次点击
+};
+const beat = 60/SONG.bpm, duration = SONG.beats*beat, speed = RULES.step/beat;
+const chart = SONG.chart.map(([b,lane,pitch]) => ({at:b*beat, lane:lane-1, pitch}));
+const player = new Music();
+const $ = id => document.getElementById(id);
+const svg = (tag,attrs,parent) => {
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const key in attrs) node.setAttribute(key,attrs[key]);
+  parent.appendChild(node);
+  return node;
+};
+const put = (node,coords) => node.setAttribute('transform',coords);
+const show = (node,value) => { node.style.display=value?'':'none'; };
+const label = (id,s) => { if($(id).textContent!==String(s)) $(id).textContent=s; };
+const clamp = (n,lo=0,hi=1) => Math.max(lo,Math.min(hi,n));
+const lineY=610, laneWidth=103.5, laneX=i=>18+(i+.5)*laneWidth;
+const palette=[
+  ['#ff8195','#ea435f','#ffd3d6'],
+  ['#ffda44','#f39a24','#fff69d'],
+  ['#46e4c3','#10acaa','#baffeb'],
+  ['#b098ff','#7957d6','#e5d2ff']
+];
+const keys=[], lights=[], bars=[], slots=[], particles=[];
+const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function buildStage(){
+  for(let i=0;i<4;i++){
+    const [tint,depth,hi]=palette[i], x=laneX(i);
+    const key=svg('g',{transform:'translate('+x+' 0)'},$('keys'));
+    svg('rect',{x:-49,y:665,width:98,height:83,rx:11,fill:depth},key);
+    const face=svg('g',{},key);
+    svg('rect',{x:-49,y:665,width:98,height:72,rx:11,fill:tint},face);
+    svg('path',{d:'M-43 683Q-43 671-34 671H34Q43 671 43 683',fill:'none',stroke:hi,'stroke-width':5,'stroke-linecap':'round'},face);
+    svg('use',{href:'#paw',x:0,y:706,fill:depth},face);
+    svg('use',{href:'#paw',x:0,y:703,fill:'#fffdf4'},face);
+    keys.push(face);
+    const light=svg('rect',{x:x-laneWidth/2,y:367,width:laneWidth,height:300,fill:tint,opacity:0},$('laneFx'));
+    lights.push(light);
+  }
+  for(let i=0;i<18;i++){
+    const x=(i<9?16:330)+(i%9)*13;
+    bars.push(svg('path',{d:'M'+x+' 0v40',stroke:'#70cede','stroke-width':8},$('equalizer')));
+  }
+  for(let i=-1;i<=5;i++){
+    const y=lineY-i*RULES.step;
+    svg('path',{d:'M18 '+y+'h414',stroke:'#c6dfea','stroke-width':1.6,'stroke-dasharray':'5 7'},$('gridLines'));
+  }
+  for(let i=0;i<16;i++){
+    slots.push(svg('use',{href:'#note',visibility:'hidden'},$('blocks')));
+    particles.push(svg('use',{href:i%3?'#spark':'#star',fill:['#ffe839','#fff','#61f9e4','#ff7c9b'][i%4],
+      stroke:i%3?'#ffaf22':'#20203d','stroke-width':i%3?1.5:2.8,opacity:0},$('burst')));
+  }
+  $('target').setAttribute('d','M-50-30v-8q0-11 11-11h9M30-49h9q11 0 11 11v8M50 30v9q0 11-11 11H30M-30 50h-9q-11 0-11-11v-9');
+  const first=chart[0].lane;
+  const shift=laneX(first)-laneX(1);
+  put($('target'),'translate('+laneX(first)+' '+lineY+')');
+  put($('guide'),first>=2?'translate('+(2*laneX(1)+shift)+' 0) scale(-1 1)':'translate('+shift+' 0)');
+  if(first>=2) put($('guide').querySelector('text'),'scale(-1 1)');
+}
+function fit(){
+  const main=document.querySelector('main'), css=getComputedStyle(main);
+  const w=main.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+  const h=main.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+  const s=Math.min(w/450,h/800);
+  Object.assign($('game').style,{width:450*s+'px',height:800*s+'px',fontSize:18*s+'px'});
+}
+buildStage(); fit();
+window.addEventListener('resize',fit);
+window.visualViewport?.addEventListener('resize',fit);
+// 游戏时钟和判定共用音频播放位置。仅开场滑入和特效使用动画帧时间。
+let phase='ready',pausedFrom='ready',introAt,frameId=0,modalTimer=0,muted=false,learned=false;
+let hp,combo,maxCombo,score,counts,fx,pressed,notes,cursor,failedAt,lastTap;
+const multiplier = () => RULES.levels.filter(v=>combo>=v).length;
+function refresh(){
+  const s=String(score).padStart(6,'0');
+  label('score',s); label('scoreShadow',s);
+  label('combo',combo);
+  $('combo').setAttribute('x',combo>=10?-24:-16);
+  $('combo').setAttribute('font-size',combo>=10?31:38);
+  label('multi','×'+multiplier());
+  for(let i=0;i<3;i++) $('hp'+i).setAttribute('opacity',i<hp?1:.18);
+}
+function reset(){
+  clearTimeout(modalTimer);
+  cancelAnimationFrame(frameId);
+  $('sheet').hidden=true;
+  $('hud').removeAttribute('inert');
+  phase='ready'; introAt=performance.now();
+  combo=maxCombo=score=cursor=0; hp=RULES.lives;
+  counts=[0,0,0]; fx=null; pressed=[0,0,0,0]; lastTap=[-Infinity,-Infinity,-Infinity,-Infinity];
+  notes=chart.map(n=>({...n,done:false}));
+  refresh();
+  render(introAt);
+}
+function judge(grade,lane,now,note){
+  if(note) note.done=true;
+  const bad=grade===2;
+  if(bad){
+    combo=0;
+    hp--;
+    if(hp>0) player.miss();
+  }else{
+    player.hit(note.pitch,grade===0);
+    combo++;
+    maxCombo=Math.max(maxCombo,combo);
+    score+=(grade===0?100:60)*multiplier();
+  }
+  counts[grade]++;
+  while(cursor<notes.length && notes[cursor].done) cursor++;
+  pressed[lane]=now+115;
+  fx={at:now,lane,grade};
+  refresh();
+  if(hp===0) finish(false,now);
+}
+function expire(t,now){
+  while(phase==='playing' && cursor<notes.length && t>notes[cursor].at+RULES.good){
+    const n=notes[cursor];
+    judge(2,n.lane,now,n);
+  }
+  if(t>=duration && phase==='playing') finish(true,now);
+}
+function strike(lane){
+  if(phase!=='ready'&&phase!=='playing')return;
+  const now=performance.now();
+  if(now-lastTap[lane]<65)return;
+  lastTap[lane]=now;
+  const first=phase==='ready';
+  if(first){
+    learned=true;
+    phase='playing';
+    player.start();
+  }
+  const t=first?0:player.time();
+  const previous=counts[2];
+  expire(t,now);
+  if(phase!=='playing')return;
+  // 先找同轨可击的最近音符。在另一轨敲错也结清该拍，防止它随后再扣一次。
+  let nearest=null,match=null;
+  for(let i=cursor;i<notes.length && notes[i].at<=t+RULES.good;i++){
+    const n=notes[i];
+    if(n.done)continue;
+    if(!nearest || Math.abs(n.at-t)<Math.abs(nearest.at-t)) nearest=n;
+    if(n.lane===lane && (!match || Math.abs(n.at-t)<Math.abs(match.at-t)))match=n;
+  }
+  if(match) judge(Math.abs(t-match.at)<=RULES.perfect?0:1,lane,now,match);
+  else {
+    // 在刚判为漏拍的短暂时间里，迟到的那一指仍只算一次错过。
+    const justMissed=fx && fx.grade===2 && fx.lane===lane && now-fx.at<95;
+    const next=notes[cursor];
+    const early=next?.lane===lane&&next.at-t<=RULES.good+.07;
+    if(!justMissed && previous===counts[2])judge(2,lane,now,nearest||(early?next:null));
+  }
+  // 直接在输入事件内更新，不等下一轮定时器。
+  draw(t,now);
+}
+function finish(won,now){
+  failedAt=player.time();
+  player.end(won);
+  phase='ending';
+  modalTimer=setTimeout(()=>{
+    phase='over';
+    cancelAnimationFrame(frameId);
+    const ratio=(counts[0]+.55*counts[1])/chart.length;
+    const title=won && ratio>=.92?'节拍大师':won || ratio>=.65?'踩点达人':
+      maxCombo>=12?'律动高手':'节奏新手';
+    label('reason',won?(counts[2]===0?'全连通关':'挑战完成'):'生命用尽');
+    label('title',title);
+    label('finalScore',score.toLocaleString('en-US'));
+    label('comboRecord','最高连击  '+maxCombo);
+    label('breakdown','完美 '+counts[0]+'　良好 '+counts[1]+'　错过 '+counts[2]);
+    openSheet(false);
+  },won?130:300);
+}
+function openSheet(pause){
+  $('results').hidden=pause;
+  $('retry').hidden=!pause;
+  $('sheet').hidden=false;
+  $('hud').setAttribute('inert','');
+  label('goLabel',pause?'继续游戏':'再来一局');
+  $('go').focus({preventScroll:true});
+}
+function pauseGame(){
+  if(phase!=='playing'&&phase!=='ready')return;
+  pausedFrom=phase; phase='paused';
+  if(pausedFrom==='playing')player.pause();
+  cancelAnimationFrame(frameId);
+  label('reason','喵喵节拍'); label('title','已暂停');
+  openSheet(true);
+}
+function resumeGame(){
+  if(phase!=='paused')return;
+  $('sheet').hidden=true;
+  $('hud').removeAttribute('inert');
+  phase=pausedFrom; fx=null;
+  if(phase==='playing') player.resume();
+  render(performance.now());
+}
+function paintEffects(now){
+  const age=fx?(now-fx.at)/1000:10;
+  const bad=fx?.grade===2, flash=clamp(1-age/.22);
+  for(let i=0;i<4;i++){
+    const down=pressed[i]>now;
+    put(keys[i],'translate(0 '+(down?7:0)+')');
+    if(fx && fx.lane===i){
+      lights[i].setAttribute('opacity',flash*.46);
+      lights[i].setAttribute('fill',bad?'#ff4067':palette[i][0]);
+    }else lights[i].setAttribute('opacity',0);
+  }
+  put($('chain'),'scale('+(bad||reduce?1:1+.09*flash)+')');
+  const k=clamp(age/.35);
+  if(k===1){
+    $('toast').setAttribute('opacity',0);
+    show($('burst'),false);
+    return;
+  }
+  const x=laneX(fx.lane);
+  const word=['完美！','良好','错过'][fx.grade];
+  label('call',word); label('callShadow',word);
+  $('call').style.fill=['#ffdf34','#61ffed','#ff7e99'][fx.grade];
+  $('toast').setAttribute('opacity',clamp((1-k)*3.5));
+  const scale=reduce?1:1+.12*Math.sin(Math.min(1,5*k)*Math.PI);
+  put($('toast'),'translate('+clamp(x+7,80,382)+' '+(553-k*38)+') rotate(-7) scale('+scale+')');
+  show($('burst'),!reduce);
+  put($('ring'),'translate('+x+' '+lineY+')');
+  $('ring').setAttribute('stroke',bad?'#ff587e':'#ffc721');
+  $('ring').setAttribute('r',12+65*Math.sqrt(k));
+  $('ring').setAttribute('opacity',clamp(1-1.4*k));
+  if(!reduce)particles.forEach((node,i)=>{
+    const a=(i%8)*.7854+(i<8?.17:.47);
+    const radius=32+Math.sqrt(k)*(i<8?77:46);
+    const y=lineY+radius*Math.sin(a)*.86-k*35;
+    put(node,'translate('+(x+radius*Math.cos(a))+' '+y+') rotate('+(k*160+i*20)+') scale('+((i<8?.96:.66)*(1-.68*k))+')');
+    node.setAttribute('opacity',clamp((1-k)*2.5));
+    node.setAttribute('fill',bad?(i%2?'#ff446c':'#ffc1c9'):['#ffe839','#fff','#61f9e4','#ff7c9b'][i%4]);
+  });
+}
+function draw(t,now){
+  const ready=phase==='ready', u=ready?now/1000:t;
+  const pulse=reduce?0:Math.pow(1-((u/beat)%1),3);
+  put($('dj'),'translate(225 '+(128+4*pulse)+') rotate('+(reduce?0:2.5*Math.sin(Math.PI*u/beat))+')');
+  const sad=fx?.grade===2 && now-fx.at<300;
+  $('eyes').firstElementChild.setAttribute('d',sad?'M-34 3L-18 9L-34 14M34 3L18 9L34 14':'M-34 11Q-26-5-18 11M18 11Q26-5 34 11');
+  put($('leftPaw'),'translate(0 '+(pulse*4)+')');
+  put($('rightPaw'),'translate(0 '+(-pulse*4)+')');
+  bars.forEach((node,i)=>{
+    const wave=reduce?0:Math.sin(u*7+2*i)*(3+i%3);
+    put(node,'translate(0 '+(166+wave-(i%4)*2-7*pulse)+')');
+  });
+  const left=clamp(duration-t,0,duration);
+  label('clock',Math.ceil(left));
+  $('timeBar').setAttribute('width',80*left/duration);
+  $('timeBar').setAttribute('fill',left<5?'#ff7086':'#ffde38');
+  put($('gridLines'),'translate(0 '+((t%beat)*speed)+')');
+  let slot=0;
+  for(let i=cursor;i<notes.length;i++){
+    const n=notes[i],y=lineY+speed*(t-n.at);
+    if(y<130 || slot===slots.length)break;
+    if(n.done)continue;
+    const tile=slots[slot++];
+    tile.setAttribute('visibility','visible');
+    put(tile,'translate('+laneX(n.lane)+' '+y.toFixed(2)+')');
+  }
+  for(let i=slot;i<slots.length;i++) if(slots[i].getAttribute('visibility')!=='hidden') slots[i].setAttribute('visibility','hidden');
+  const waiting=ready&&t>=-.05;
+  $('target').setAttribute('visibility',waiting?'visible':'hidden');
+  $('guide').setAttribute('visibility',waiting&&!learned?'visible':'hidden');
+  if(waiting){
+    const bob=reduce?0:3*(1+Math.sin(now*.012));
+    $('target').setAttribute('stroke',bob>3?'#ffae19':'#ffcf24');
+    put($('tapHand'),'translate('+(179+bob*.65)+' '+(lineY+4+bob)+') rotate(-9)');
+  }
+  paintEffects(now);
+}
+function render(now){
+  let t=0;
+  if(phase==='ready'){
+    const r=clamp((now-introAt)/(RULES.intro*1000));
+    t=reduce?0:-RULES.intro*(1-r);
+  }else if(phase==='playing'){
+    t=player.time();expire(t,now);
+  }else if(phase==='ending')t=failedAt;
+  else return;
+  draw(t,now);
+  frameId=requestAnimationFrame(render);
+}
+function onPress(node,fn){
+  if(window.PointerEvent){
+    node.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      e.preventDefault(); fn(e.clientX,e.clientY);
+    });
+  }else{
+    node.addEventListener('touchstart',e=>{
+      e.preventDefault(); for(const touch of e.changedTouches) fn(touch.clientX,touch.clientY);
+    },{passive:false});
+    node.addEventListener('mousedown',e=>{if(e.button===0)fn(e.clientX,e.clientY)});
+  }
+}
+onPress($('touch'),(clientX,clientY)=>{
+  if(!learned && phase==='ready' && $('guide').getAttribute('visibility')==='visible'){
+    const g=$('guide').getBoundingClientRect();
+    if(clientX>=g.left && clientX<=g.right && clientY>=g.top && clientY<=g.bottom){
+      strike(chart[0].lane);return;
+    }
+  }
+  const box=$('stage').getBoundingClientRect();
+  const x=(clientX-box.left)*450/box.width;
+  strike(clamp(Math.floor((x-18)/laneWidth),0,3));
+});
+// 部分手机要到手指抬起才授予音频权限。只尝试解锁，不能再次记分或重开音乐。
+function unlockAudio(){
+  const c=player.ctx;
+  if(player.live && c && (c.state==='suspended'||c.state==='interrupted'))c.resume().catch(()=>{});
+}
+document.addEventListener('pointerup',unlockAudio,{passive:true});
+document.addEventListener('touchend',unlockAudio,{passive:true});
+function toggleSound(){
+  muted=!muted;
+  player.mute(muted);
+  $('waves').setAttribute('d',muted?'M6-4L13 4M6 4L13-4':'M6-5Q10 0 6 5M10-9Q17 0 10 9');
+  $('volume').setAttribute('aria-label',muted?'开启声音':'静音');
+}
+for(const [id,action] of [['pause',pauseGame],['volume',toggleSound]]){
+  onPress($(id),action);
+  $(id).addEventListener('click',e=>{if(e.detail===0)action()});
+  $(id).addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat)action()}
+  });
+}
+$('go').addEventListener('click',()=>phase==='paused'?resumeGame():reset());
+$('retry').addEventListener('click',reset);
+const map={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,Digit1:0,Digit2:1,Digit3:2,Digit4:3};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(e.code in map){e.preventDefault();strike(map[e.code]);}
+  else if(e.code==='Escape'||e.code==='KeyP'){
+    e.preventDefault(); if(phase==='paused')resumeGame();else pauseGame();
+  }
+  else if(e.code==='KeyM')toggleSound();
+});
+for(const evt of ['touchmove','gesturestart','gesturechange','dblclick','contextmenu','selectstart','dragstart','wheel']){
+  document.addEventListener(evt,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+}
+const hide=()=>{if(phase==='playing')pauseGame()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hide()});
+window.addEventListener('pagehide',hide);
+reset();
+</script>
+</body></html>
