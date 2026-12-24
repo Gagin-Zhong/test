@@ -333,6 +333,74 @@ function drawMud(ctx, x, y, s, seed, pulse = 0, shrink = 1) {
   ctx.beginPath(); ctx.ellipse(x - r * .32, y - r * .4, r * .3, r * .16, -.5, 0, 7); ctx.fill();
 }
 
+// 小刷子：刷头+刷毛贴在泥块上，手柄斜向上；dir=1 手柄朝右上，dir=-1 朝左上（右侧泥块避互动列）。
+// off 为来回刷的横向位移，lift 为刷完抬起的高度，alpha 淡出。
+function drawBrush(ctx, x, y, off, dir = 1, lift = 0, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.translate(x + off, y - 8 - lift);
+  ctx.rotate(dir * (0.52 + off * 0.004));
+  ctx.scale(dir, 1);
+  // 手柄（粉色，带挂孔和高光）
+  const hg = ctx.createLinearGradient(0, -168, 0, -30);
+  hg.addColorStop(0, '#ffb3c6'); hg.addColorStop(1, '#ff8fab');
+  ctx.fillStyle = hg; rr(ctx, 12, -168, 34, 142, 17); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,44,30,.55)'; ctx.lineWidth = 4; rr(ctx, 12, -168, 34, 142, 17); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(ctx, 19, -158, 9, 104, 5); ctx.fill();
+  ctx.fillStyle = '#fffdf3';
+  ctx.beginPath(); ctx.arc(29, -148, 7.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,44,30,.45)'; ctx.lineWidth = 3; ctx.stroke();
+  // 刷头座（奶油色木座）
+  const bg = ctx.createLinearGradient(0, -52, 0, -8);
+  bg.addColorStop(0, '#ffe3b3'); bg.addColorStop(1, '#f2c078');
+  ctx.fillStyle = bg; rr(ctx, -52, -54, 104, 46, 20); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,44,30,.55)'; ctx.lineWidth = 4; rr(ctx, -52, -54, 104, 46, 20); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.ellipse(-8, -42, 34, 8, 0, 0, 7); ctx.fill();
+  // 刷毛（奶白带浅蓝，微微外张）
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 11; i++) {
+    const bx = -44 + i * 8.8;
+    ctx.strokeStyle = i % 2 ? '#eaf7fc' : '#ffffff';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(bx, -12);
+    ctx.quadraticCurveTo(bx + (i - 5) * 1.1, 8, bx + (i - 5) * 2.2, 24); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,180,200,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + 2.5, -10);
+    ctx.quadraticCurveTo(bx + 2.5 + (i - 5) * 1.1, 8, bx + 2.5 + (i - 5) * 2.2, 22); ctx.stroke();
+  }
+  // 刷毛上的泡沫
+  const foam = [[-38, 16, 13], [-14, 24, 16], [12, 22, 15], [36, 14, 12], [0, 8, 12]];
+  for (const [fx, fy, fr] of foam) {
+    ctx.fillStyle = 'rgba(255,255,255,.97)';
+    ctx.beginPath(); ctx.arc(fx, fy, fr, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,205,220,.65)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.arc(fx - fr * .3, fy - fr * .32, fr * .2, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 泡沫团：刷洗时冒出覆盖泥块，scale 0..1 生长，seed 决定泡泡分布
+function drawFoamCluster(ctx, x, y, scale, seed = 0, alpha = 1) {
+  if (scale <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const bubbles = [[0, 0, 30], [-34, 8, 22], [34, 6, 24], [-18, -22, 20], [20, -24, 21], [-46, -12, 15], [48, -14, 16], [2, 24, 20], [-26, 26, 15], [30, 28, 14]];
+  for (let i = 0; i < bubbles.length; i++) {
+    const [bx, by, br] = bubbles[(i + seed) % bubbles.length];
+    const pop = Math.min(1, Math.max(0, scale * 1.5 - i * 0.055));
+    if (pop <= 0) continue;
+    const r = br * pop * (1 + 0.08 * Math.sin(seed * 3 + i * 2.1));
+    ctx.fillStyle = 'rgba(255,255,255,.96)';
+    ctx.beginPath(); ctx.arc(x + bx * scale, y + by * scale, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,205,220,.7)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.arc(x + bx * scale - r * .32, y + by * scale - r * .34, r * .2, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawBubble(ctx, app, x, y, w, h, content, popT) {
   ctx.save();
   ctx.translate(x + w / 2, y + h / 2); ctx.rotate(-2 * Math.PI / 180);
@@ -375,7 +443,7 @@ function drawButton(ctx, app, rect, label, color, down) {
 const hit = (p, r) => p.x >= r.left && p.x <= r.left + r.width && p.y >= r.top && p.y <= r.top + r.height;
 
 // 纯 Feed 模式：《给奶蛙洗澡》刷到就能玩，不设详情入口、无开始界面。
-// 强迫症清理玩法：奶蛙居中坐浴缸，身上 12 块泥巴，点污渍刷干净一块（泡泡粒子+水声+舒服台词），
+// 强迫症清理玩法：奶蛙居中坐浴缸，身上 8 块小泥巴，点污渍刷干净一块（泡泡粒子+水声+舒服台词），
 // 全部刷完焕然一新闪闪发光，弹前后对比庆祝卡+称号，可再洗一轮。
 // Feed 只用独立单击，无拖动/长按/连击机制。污渍命中半径 54（直径108>=88），
 // 主体正中轴 CX=360，浴缸宽480右缘600避右侧互动列，按钮底边<=1210留底部文案区。
@@ -383,7 +451,9 @@ const hit = (p, r) => p.x >= r.left && p.x <= r.left + r.width && p.y >= r.top &
 // 精灵奶蛙：正中轴 CX，全身高640，脚底958被浴缸（缸口862）盖住，像坐在缸里
 const FROG = { cx: CX, top: 318, h: 640, bottom: 958, cy: 620, rx: 215, ry: 300 };
 const TUB_TOP = 862, TUB_W = 480;
-// 泥巴位置（相对中轴的 dx, 绝对 y）：头侧、脸颊、胳膊、大肚子，叠在精灵身上、缸口以上
+// 泥巴位置（相对中轴的 dx, 绝对 y, 半径 s）：小块 8 个，避开眼睛和脸中心，
+// 分布在头顶两侧、胳膊、肚子下缘，奶蛙形象一眼看清；视觉直径约 58-65（旧版约一半），
+// 命中半径仍 54（直径108>=88），视觉小但好点。
 const SPOTS = [
   [-95, 455, 18], [125, 430, 18],
   [-155, 610, 19], [165, 625, 19],
@@ -398,7 +468,7 @@ function createScene() {
   let app = null, press = null, pressId = null;
   let state = 'ready'; // ready（首屏直接能点）| playing | done
   let startAt = 0, doneAt = 0, cleaned = 0, round = 1;
-  let spots = [], particles = [], ripples = [];
+  let spots = [], particles = [], ripples = [], scrubbing = [];
   let talk = '身上好多泥巴\n帮我洗洗嘛', talkAt = 0, lineIdx = 0;
   let mood = 'dirty', moodUntil = 0, actAt = -9999;
   let mainBtn = null, audios = null, scrubAlt = false;
@@ -447,7 +517,7 @@ function createScene() {
 
   function startRound(now) {
     state = 'playing'; startAt = now;
-    particles = []; ripples = [];
+    particles = []; ripples = []; scrubbing = [];
     newRound();
     say('点泥巴块\n刷干净它', now);
     mood = 'dirty'; moodUntil = 0;
@@ -471,10 +541,12 @@ function createScene() {
     app.vibrate && app.vibrate();
     burst(sp.x, sp.y, 10);
     ripples.push({ x: sp.x, y: sp.y, born: now });
+    // 刷子+泡沫动画（约0.56秒，独立播放不阻塞连点其他泥块）
+    scrubbing.push({ x: sp.x, y: sp.y, s: sp.s, seed: sp.seed, born: now });
     say(SCRUB_LINES[lineIdx++ % SCRUB_LINES.length], now);
-    mood = spots.length === 0 ? 'laugh' : (cleaned >= TOTAL / 2 ? 'happy' : 'ok');
+    mood = spots.length === 0 ? 'laugh' : 'happy'; // 刷的时候闭眼舒服脸
     moodUntil = now + 1300;
-    if (spots.length === 0 && state === 'playing') finish(now);
+    if (spots.length === 0 && state === 'playing') setTimeout(() => { if (state === 'playing') finish(performance.now()); }, 580); // 等最后一刷刷完再庆祝
     app.invalidate();
   }
 
@@ -576,6 +648,18 @@ function createScene() {
       }
       // 浴缸（盖住下半身）
       drawTub(ctx, CX, TUB_TOP, TUB_W);
+      // 刷洗动画：泥块变淡缩小 + 泡沫冒出覆盖 + 小刷子来回刷，刷完抬起淡出
+      scrubbing = scrubbing.filter(a => now - a.born < 560);
+      for (const a of scrubbing) {
+        const t = (now - a.born) / 560;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - t * 1.25);
+        drawMud(ctx, a.x, a.y, a.s, a.seed, 0, 1 - t * .4);
+        ctx.restore();
+        drawFoamCluster(ctx, a.x, a.y, Math.min(1, t * 2.2), a.seed, t > .78 ? 1 - (t - .78) / .22 : 1);
+        const off = Math.sin(t * Math.PI * 5) * 21 * (1 - t * .35);
+        const lift = t > .8 ? (t - .8) / .2 * 42 : 0;
+        drawBrush(ctx, a.x, a.y, off, a.x > CX ? -1 : 1, lift, t > .85 ? 1 - (t - .85) / .15 : 1);
+      }
       // 刷洗水波纹
       ripples = ripples.filter(r => now - r.born < 520);
       for (const r of ripples) {
