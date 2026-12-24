@@ -385,11 +385,10 @@ const FROG = { cx: CX, top: 318, h: 640, bottom: 958, cy: 620, rx: 215, ry: 300 
 const TUB_TOP = 862, TUB_W = 480;
 // 泥巴位置（相对中轴的 dx, 绝对 y）：头侧、脸颊、胳膊、大肚子，叠在精灵身上、缸口以上
 const SPOTS = [
-  [-112, 408, 38], [108, 398, 38], [-8, 372, 34],
-  [-152, 522, 40], [152, 532, 40],
-  [-72, 592, 42], [82, 602, 40], [-6, 528, 32],
-  [-122, 702, 40], [0, 692, 44], [126, 712, 38],
-  [-52, 798, 38],
+  [-95, 455, 18], [125, 430, 18],
+  [-155, 610, 19], [165, 625, 19],
+  [-140, 740, 20], [150, 745, 19],
+  [-85, 800, 18], [95, 805, 17],
 ];
 const TOTAL = SPOTS.length;
 const SCRUB_LINES = ['哗啦，好舒服', '泡泡好多呀', '就是那里，刷刷', '泥巴跑掉啦', '香香的味道', '再刷一块嘛', '皮肤亮起来啦', '嘿嘿，好痒好爽'];
@@ -427,8 +426,8 @@ function createScene() {
 
   function newRound() {
     spots = SPOTS.map(([dx, dy2, s], i) => ({
-      x: FROG.cx + dx + (Math.random() - .5) * 16,
-      y: dy2 + (Math.random() - .5) * 16,
+      x: FROG.cx + dx + (Math.random() - .5) * 10,
+      y: dy2 + (Math.random() - .5) * 10,
       s, seed: i, born: performance.now() + i * 60,
     }));
     cleaned = 0;
@@ -491,8 +490,8 @@ function createScene() {
     // 前后对比也用精灵帧：脏=蔫帧12+泥巴，净=大笑帧5+闪光
     drawSpriteTile(ctx, dirty ? 12 : 5, cx, cy + 78, 168);
     if (dirty) {
-      drawMud(ctx, cx - 34, cy - 52, 19, 1); drawMud(ctx, cx + 38, cy - 26, 17, 2);
-      drawMud(ctx, cx - 40, cy + 18, 16, 3); drawMud(ctx, cx + 26, cy + 42, 15, 4);
+      drawMud(ctx, cx - 44, cy - 58, 10, 1); drawMud(ctx, cx + 48, cy - 34, 9, 2);
+      drawMud(ctx, cx - 50, cy + 22, 9, 3); drawMud(ctx, cx + 40, cy + 52, 8, 4);
     } else {
       drawStar(ctx, cx - 64, cy - 62, 14, '#ffcf3f'); drawStar(ctx, cx + 66, cy - 48, 12, '#ffcf3f');
       drawBubbleIcon(ctx, cx, cy - 84, 15); drawBubbleIcon(ctx, cx - 42, cy - 74, 11); drawBubbleIcon(ctx, cx + 44, cy - 76, 11);
