@@ -382,7 +382,7 @@ function createScene() {
         ctx.fillStyle = '#a67c48';
         ctx.beginPath(); ctx.ellipse(CX, pedY - 4, 222, 26, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(233,193,92,.8)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(CX, pedY - 4, 222, 26, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(CX, pedY - 4, 222, 26, 0, 0, 7); ctx.stroke();
 
         // 宝贝图（入场弹跳，选错碎裂倾斜变灰）
         const inT = Math.min(1, (now - bornAt) / 460);
