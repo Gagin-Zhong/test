@@ -53,9 +53,19 @@ const ITEMS = [
 ];
 
 const imgCache = {};
+const brokenImgs = new WeakSet();
+function markBroken(im) { if (im) brokenImgs.add(im); }
 function getImg(src) {
-  if (!imgCache[src]) { const im = new Image(); im.src = (window.__ASSETS__ && window.__ASSETS__[src]) || src; imgCache[src] = im; }
+  if (!imgCache[src]) {
+    const im = new Image();
+    im.onerror = () => { brokenImgs.add(im); };
+    im.src = (typeof window !== 'undefined' && window.__ASSETS__ && window.__ASSETS__[src]) || src;
+    imgCache[src] = im;
+  }
   return imgCache[src];
+}
+function imgReady(im) {
+  return !!(im && !brokenImgs.has(im) && im.complete && im.naturalWidth > 0);
 }
 
 function drawBg(ctx, app) {
@@ -129,10 +139,10 @@ function drawStar(ctx, x, y, s, color, rot = .4) {
 // 选对金币爆出，选错宝贝碎裂打脸，10 件一局结算称号。
 // 主体居中 CX=360，按钮 116..604 右缘避右侧互动列，命中 232x120>=88。
 
-const BTN_Y = 1052, BTN_H = 122, BTN_W = 232;
-const BTN_T = { x: 116, y: BTN_Y, w: BTN_W, h: BTN_H };
-const BTN_F = { x: 372, y: BTN_Y, w: BTN_W, h: BTN_H };
-const AGAIN = { x: 210, y: 1052, w: 300, h: 110 };
+const BTN_Y = 1108, BTN_H = 132, BTN_W = 236;
+const BTN_T = { x: 112, y: BTN_Y, w: BTN_W, h: BTN_H };
+const BTN_F = { x: 368, y: BTN_Y, w: BTN_W, h: BTN_H };
+const AGAIN = { x: 200, y: 1108, w: 320, h: 124 };
 const TOTAL = 10;
 
 const RIGHT_TALK = ['好眼力！这件拿下', '专家级判断！', '捡漏成功！', '这眼力，绝了！'];
@@ -241,12 +251,12 @@ function createScene() {
       coins += gain;
       talk = RIGHT_TALK[Math.floor(Math.random() * RIGHT_TALK.length)];
       play('right');
-      burstFx(CX, 580, true); coinRainFx(30);
+      burstFx(CX, 648, true); coinRainFx(30);
       floaters.push({ x: CX, y: 380, born: now, s: '+' + gain + ' 金币', big: true });
     } else {
       talk = WRONG_TALK[Math.floor(Math.random() * WRONG_TALK.length)];
       play('wrong'); shake = 14;
-      shardFx(CX, 580);
+      shardFx(CX, 648);
     }
     clearTimeout(timer);
     timer = setTimeout(() => { idx++; nextItem(performance.now()); app && app.invalidate(); }, 2100);
@@ -272,8 +282,8 @@ function createScene() {
     ctx.strokeStyle = edge; ctx.lineWidth = 5; rr(ctx, b.x, b.y, b.w, b.h, 34); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.28)';
     rr(ctx, b.x + 12, b.y + 10, b.w - 24, 38, 20); ctx.fill();
-    text(ctx, label, b.x + b.w / 2, b.y + 52, 54, '#fff', app.font, 'rgba(0,0,0,.35)', 6);
-    text(ctx, sub, b.x + b.w / 2, b.y + 96, 25, 'rgba(255,255,255,.92)', app.font);
+    text(ctx, label, b.x + b.w / 2, b.y + 56, 58, '#fff', app.font, 'rgba(0,0,0,.35)', 6);
+    text(ctx, sub, b.x + b.w / 2, b.y + 104, 27, 'rgba(255,255,255,.92)', app.font);
     ctx.restore();
   }
 
@@ -357,7 +367,7 @@ function createScene() {
         // 宝贝名 + 估价
         text(ctx, it.name, CX, 252, 52, '#f7e3b0', app.font, 'rgba(0,0,0,.55)', 7);
         // 展台
-        const pedY = 896;
+        const pedY = 984;
         ctx.fillStyle = 'rgba(0,0,0,.5)';
         ctx.beginPath(); ctx.ellipse(CX, pedY + 44, 240, 34, 0, 0, 7); ctx.fill();
         const pg = ctx.createLinearGradient(0, pedY - 26, 0, pedY + 52);
@@ -389,13 +399,13 @@ function createScene() {
         const bob = state === 'choose' ? Math.sin(now / 620) * 7 : 0;
         const im = getImg(it.img);
         ctx.save();
-        ctx.translate(CX, 596 + bob); ctx.rotate(rot); ctx.scale(sc, sc);
-        if (im && im.width) {
-          const maxW = 440, maxH = 540;
+        ctx.translate(CX, 648 + bob); ctx.rotate(rot); ctx.scale(sc, sc);
+        if (imgReady(im)) {
+          const maxW = 488, maxH = 640;
           const s = Math.min(maxW / im.width, maxH / im.height);
           const w = im.width * s, h = im.height * s;
           if (gray) ctx.globalAlpha = .55;
-          ctx.drawImage(im, -w / 2, -h / 2, w, h);
+          try { ctx.drawImage(im, -w / 2, -h / 2, w, h); } catch (e) { markBroken(im); }
           ctx.globalAlpha = 1;
           if (state === 'reveal' && !correct) {
             // 裂纹
@@ -407,11 +417,20 @@ function createScene() {
               ctx.stroke();
             }
           }
+        } else {
+          // 图片未就绪时占位光团，避免首屏空展台
+          const pg2 = ctx.createRadialGradient(0, -40, 20, 0, 0, 240);
+          pg2.addColorStop(0, 'rgba(255,230,160,.95)');
+          pg2.addColorStop(1, 'rgba(255,200,90,.08)');
+          ctx.fillStyle = pg2;
+          ctx.beginPath(); ctx.arc(0, 0, 230, 0, 7); ctx.fill();
+          drawStar(ctx, 0, -30, 90, '#ffcf3f', now / 900);
+          text(ctx, it.name, 0, 110, 44, '#f7e3b0', app.font, 'rgba(0,0,0,.55)', 7);
         }
         ctx.restore();
 
         // 展签线索牌
-        const tagY = 962;
+        const tagY = 1032;
         ctx.fillStyle = 'rgba(0,0,0,.5)'; rr(ctx, 116, tagY + 5, 488, 62, 18); ctx.fill();
         ctx.fillStyle = '#f7ecd2'; rr(ctx, 116, tagY, 488, 62, 18); ctx.fill();
         ctx.strokeStyle = '#c9a24d'; ctx.lineWidth = 4; rr(ctx, 116, tagY, 488, 62, 18); ctx.stroke();
@@ -443,7 +462,7 @@ function createScene() {
         drawButton(ctx, BTN_F, '赝品', '一眼假', '#f2483a', '#b01e14', '#ffc4b8',
           state === 'reveal' && picked !== false);
         text(ctx, state === 'choose' ? '估价 ¥' + it.price + ' · 你能看出真假吗' : '点任意处看下一件',
-          CX, 1224, 30, 'rgba(247,227,176,.92)', app.font, 'rgba(0,0,0,.55)', 5);
+          CX, 1286, 30, 'rgba(247,227,176,.92)', app.font, 'rgba(0,0,0,.55)', 5);
       }
 
       // 特效
@@ -511,9 +530,9 @@ addEventListener('resize',resize);resize();
 const app={canvas,font:'GameFont',vibrate(){navigator.vibrate&&navigator.vibrate(30)},invalidate(){},applyDesignTransform(t){t.setTransform(scale,0,0,scale,ox,oy)}};
 const scene=createScene();scene.mount(app);
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;scene.update(dt);scene.render(ctx);requestAnimationFrame(frame);}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{scene.update(dt);scene.render(ctx);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();const dpr=canvas.width/r.width;const p={x:((e.clientX-r.left)*dpr-ox)/scale,y:((e.clientY-r.top)*dpr-oy)/scale};scene.onPointer('pointerdown',p,e);});
 const demo=new URLSearchParams(location.search).get('demo');
-if(demo){let n=+demo,i=0;const iv=setInterval(()=>{if(i++>=n){clearInterval(iv);return;}scene.onPointer('pointerdown',{x:i%2?232:488,y:1113},{});setTimeout(()=>scene.onPointer('pointerdown',{x:360,y:600},{}),1000);},1500);}
+if(demo){let n=+demo,i=0;const iv=setInterval(()=>{if(i++>=n){clearInterval(iv);return;}scene.onPointer('pointerdown',{x:i%2?230:486,y:1174},{});setTimeout(()=>scene.onPointer('pointerdown',{x:360,y:648},{}),1000);},1500);}
 </script></body></html>
