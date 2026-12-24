@@ -698,7 +698,7 @@ function drawFood(ctx, type, x, y, r, s, dent, idle, stage, impacts, dripT) {
 // 实体脆皮捏捏包装：OPP 透明袋 + 顶部热封条（锯齿边）+ 挂孔 + 标签贴纸 + 塑料反光褶皱。
 // tearT 0=完整包装，0..1 撕开过程（袋口裂开、两片外翻、整体淡出）。
 function drawPackage(ctx, app, x, y, r, foodIdx, golden, tearT) {
-  const bw = r * 1.22, bh = r * 1.34; // 袋半宽/半高
+  const bw = r * 1.05, bh = r * 1.30; // 袋半宽/半高
   const top = y - bh, bot = y + bh * .96;
   const alpha = tearT > 0 ? Math.max(0, 1 - tearT * 1.15) : 1;
   if (alpha <= 0) return;
@@ -821,10 +821,10 @@ function drawPackage(ctx, app, x, y, r, foodIdx, golden, tearT) {
 // 玩法（参考开源电子脆皮捏捏的蜡壳开裂精髓，原创 2D 实现）：单个大食物捏捏摆屏幕正中，
 // 外层脆蜡壳，点一下壳裂开裂纹+碎片飞溅+脆响，再点裂纹扩大碎片掉落露出软芯爆浆流出，
 // 第三下捏爆换下一个（汉堡/咸鸭蛋/爆浆芒果/甜甜圈/草莓/西瓜/巧克力脆球轮换，偶尔金色）。
-// Feed 只用独立单击，无拖动/长按/连击机制。主体居中 CX=360、半径 218，右缘 578 避右侧互动列。
+// Feed 只用独立单击，无拖动/长按/连击机制。主体居中 CX=360、半径 232，包装右缘 604 避右侧互动列。
 
 
-const CY = 660, R = 218;
+const CY = 735, R = 232;
 const LINES0 = ['拆开啦！\n快捏它', '新捏捏到手\n捏碎它', '包装撕开啦\n开始捏'];
 const LINES1 = ['有点爆啦\n再捏一下', '咔嚓！裂开啦', '爆浆渗出来啦', '壳要碎啦'];
 const LINES2 = ['爆开啦！\n最后一捏', '爆浆流出来啦', '再捏就全爆啦', '馅都出来了'];
@@ -978,7 +978,7 @@ function createScene() {
       if (!app) return;
       const now = performance.now();
       if (type === 'pointerdown' && stage < 3) {
-        if (Math.hypot(p.x - CX, p.y - CY) <= R * 1.14) pinch(p, now);
+        if (p.x <= 604 && Math.hypot(p.x - CX, p.y - CY) <= R * 1.14) pinch(p, now);
       }
     },
     render(ctx) {
@@ -987,8 +987,8 @@ function createScene() {
       drawBg(ctx, app);
       ctx.save();
       if (shake > 0) ctx.translate((Math.random() - .5) * 2 * shake, (Math.random() - .5) * 2 * shake);
-      drawTitle(ctx, app, CX, 88, .92);
-      const barW = 480, barX = CX - barW / 2, barY = 158, barH = 46;
+      drawTitle(ctx, app, CX, 94, 1.02);
+      const barW = 488, barX = CX - barW / 2, barY = 166, barH = 54;
       ctx.fillStyle = INK; rr(ctx, barX, barY + 5, barW, barH, 23); ctx.fill();
       ctx.fillStyle = '#fffdf3'; rr(ctx, barX, barY, barW, barH, 23); ctx.fill();
       ctx.strokeStyle = INK; ctx.lineWidth = 4; rr(ctx, barX, barY, barW, barH, 23); ctx.stroke();
@@ -1000,13 +1000,13 @@ function createScene() {
         ctx.fillStyle = g; rr(ctx, barX + 4, barY + 4, fw - 8, barH - 8, 19); ctx.fill();
       }
       text(ctx, '已捏爆 ' + count + ' 个 · ' + titleNow() + (goldenCount ? ' · 金色x' + goldenCount : ''),
-        CX, barY + barH / 2 + 1, 28, INK, app.font);
-      drawBubble(ctx, app, 30, 224, 238, 104, talk, Math.min(1, (now - talkAt) / 260));
+        CX, barY + barH / 2 + 1, 30, INK, app.font);
+      drawBubble(ctx, app, 24, 300, 244, 112, talk, Math.min(1, (now - talkAt) / 260));
       // 脆皮进度小点（壳的完整度）
       for (let i = 0; i < 3; i++) {
-        const x = CX + (i - 1) * 44, y = 252;
+        const x = CX + (i - 1) * 52, y = 268;
         ctx.fillStyle = i < stage ? 'rgba(190,160,150,.5)' : '#ff9eb5';
-        ctx.beginPath(); ctx.arc(x, y, 13, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
         ctx.strokeStyle = 'rgba(74,44,30,.5)'; ctx.lineWidth = 3; ctx.stroke();
         if (i < stage) {
           ctx.strokeStyle = 'rgba(74,44,30,.8)'; ctx.lineWidth = 2.5;
@@ -1024,16 +1024,20 @@ function createScene() {
         ctx.save();
         ctx.globalAlpha = .5 + .3 * Math.sin(now / 200);
         ctx.strokeStyle = '#ffcf3f'; ctx.lineWidth = 9;
-        ctx.beginPath(); ctx.arc(CX, CY, R * 1.13, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(CX, CY, R * 1.05, 0, 7); ctx.stroke();
         ctx.restore();
-        drawStar(ctx, CX - R * 1.02, CY - R * .82, 34, '#ffcf3f', now / 480);
-        drawStar(ctx, CX + R * 1.0, CY - R * .5, 27, '#ffcf3f', -now / 560);
+        drawStar(ctx, CX - R * .98, CY - R * .9, 36, '#ffcf3f', now / 480);
+        drawStar(ctx, CX + R * .92, CY - R * .62, 29, '#ffcf3f', -now / 560);
       }
       ctx.save(); ctx.globalAlpha = alpha;
       const dripT = stage >= 2 ? Math.min(1, (now - stage2At) / 900) : stage === 1 ? .35 : 0;
       const foodStage = stage === 0 ? 0 : stage === 1 ? 1 : 2;
       // 拆开时捏捏弹出来：先压小再过冲
       let popScale = scale;
+      ctx.fillStyle = 'rgba(255,183,197,.45)';
+      ctx.beginPath(); ctx.ellipse(CX, CY + R * 1.24, R * 1.02, 42, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,253,243,.55)';
+      ctx.beginPath(); ctx.ellipse(CX, CY + R * 1.24, R * .82, 30, 0, 0, 7); ctx.fill();
       drawFood(ctx, foodIdx, CX, CY, R * popScale, s, dent, stage < 3, foodStage, impacts, dripT);
       // 透明包装：完整时罩在食物外，撕开动画中裂开淡出
       drawPackage(ctx, app, CX, CY, R * scale, foodIdx, golden, 0);
@@ -1109,17 +1113,26 @@ function createScene() {
         text(ctx, f.s, f.x, f.y - t * 70, 44 * pop, '#ff6f91', app.font, 'rgba(255,253,243,.95)', 7);
       }
       ctx.globalAlpha = 1;
+      // 提示贴近主体下方
+      ctx.fillStyle = 'rgba(255,253,243,.88)';
+      rr(ctx, CX - 210, 1046, 420, 58, 29); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,143,171,.8)'; ctx.lineWidth = 3.5;
+      rr(ctx, CX - 210, 1046, 420, 58, 29); ctx.stroke();
       text(ctx, stage === 0 ? '点哪里，哪里破！' : stage === 1 ? '再捏，破口扩大！' : stage === 2 ? '最后一捏，完全爆开！' : '完全爆开啦！',
-        CX, 972, 34, INK, app.font, 'rgba(255,253,243,.92)', 6);
-      // 底部食物小图标列（居中，当前高亮）
+        CX, 1076, 36, INK, app.font);
+      // 底部造型图标列：放大下移，落在托盘面板上填满下半屏（底边 1210 避文案区）
+      ctx.fillStyle = 'rgba(255,253,243,.72)';
+      rr(ctx, 116, 1124, 488, 86, 43); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,143,171,.55)'; ctx.lineWidth = 3.5;
+      rr(ctx, 116, 1124, 488, 86, 43); ctx.stroke();
       for (let i = 0; i < FOODS.length; i++) {
-        const x = CX + (i - 1.5) * 110, y = 1064;
+        const x = CX + (i - 1.5) * 122, y = 1167;
         const sel = i === foodIdx;
-        ctx.fillStyle = sel ? 'rgba(255,158,181,.85)' : 'rgba(255,253,243,.75)';
-        ctx.beginPath(); ctx.arc(x, y, sel ? 42 : 37, 0, 7); ctx.fill();
+        ctx.fillStyle = sel ? 'rgba(255,158,181,.9)' : 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(x, y, sel ? 40 : 35, 0, 7); ctx.fill();
         ctx.strokeStyle = sel ? '#ff6f91' : 'rgba(74,44,30,.4)';
         ctx.lineWidth = sel ? 5 : 3.5; ctx.stroke();
-        drawFood(ctx, i, x, y + 2, 27, 0, null, false, 0, [], 0);
+        drawFood(ctx, i, x, y + 2, 30, 0, null, false, 0, [], 0);
       }
       ctx.restore();
     },
