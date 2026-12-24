@@ -323,7 +323,7 @@ const hit = (p, r) => p.x >= r.left && p.x <= r.left + r.width && p.y >= r.top &
 // 详情页：摸一摸/喂吃的/戳一戳/讲笑话四种互动，连击计数，好感度进度条，满了庆祝称号。
 // 按钮一排 4 个收在 x 24..604（右侧留约 16% 避开互动列），命中区 >=88，底部避开安全区。
 
-const PET = { cx: 300, bottom: 1120, h: 600 };
+const PET = { cx: 300, bottom: 1010, h: 530 };
 const ACTIONS = [
   { key: 'pet', label: '摸一摸', color: 'pink', icon: 'heart', mood: 'grin', gain: 3, lines: [
     '嘿嘿，好痒', '再摸一下嘛', '你手好暖呀', '舒服到眯眼睛', '摸头杀最喜欢了'] },
@@ -334,13 +334,12 @@ const ACTIONS = [
   { key: 'joke', label: '讲笑话', color: 'grape', icon: 'laugh', mood: 'laugh', gain: 3, lines: [
     '哈哈哈肚子疼', '这个我听懂了！', '再讲一个再讲一个', '笑到停不下来', '你也太逗了吧'] },
 ];
-const COMBO_LINES = ['连着摸，好开心', '不要停不要停', '幸福感爆棚啦', '你是懂摸蛙的'];
 const TITLES = [[0, '刚认识'], [25, '有点熟了'], [50, '好朋友'], [75, '超级喜欢你'], [100, '奶蛙最好的朋友']];
 
 function createScene() {
   let app = null, press = null, pressId = null;
-  let mood = 'wave', moodAt = 0, talk = '你来啦，陪我玩嘛', talkAt = 0;
-  let affection = 0, combo = 0, lastActAt = -9999, actAt = -9999, celebrated = false, celebrateAt = 0;
+  let mood = 'wave', moodAt = 0, talk = '摸摸我嘛', talkAt = 0;
+  let affection = 0, actAt = -9999, celebrated = false, celebrateAt = 0;
   let particles = [], btns = [], againBtn = null;
   const rotation = {};
   let audios = null;
@@ -363,10 +362,10 @@ function createScene() {
 
   function layout() {
     const safe = app.safe;
-    const top = Math.min(safe.bottom - 150, 1300);
+    const top = Math.min(safe.bottom - 170, 1090);
     const w = 134, gap = 14, x0 = 24;
     btns = ACTIONS.map((a, i) => ({ ...a, rect: { left: x0 + i * (w + gap), top, width: w, height: 118 } }));
-    againBtn = { left: 130, top: 1010, width: 340, height: 104 };
+    againBtn = { left: 130, top: 895, width: 340, height: 96 };
   }
 
   function burst(kind, n) {
@@ -381,15 +380,14 @@ function createScene() {
 
   function doAction(a) {
     const now = performance.now();
-    combo = now - lastActAt < 1400 ? combo + 1 : 1;
-    lastActAt = now; actAt = now;
+    actAt = now;
     const n = rotation[a.key] || 0;
     rotation[a.key] = (n + 1) % a.lines.length;
-    talk = combo >= 5 && combo % 3 === 0 ? COMBO_LINES[Math.floor(combo / 3) % COMBO_LINES.length] : a.lines[n];
+    talk = a.lines[n];
     talkAt = now;
-    mood = combo >= 8 ? 'laugh' : a.mood; moodAt = now;
-    affection = Math.min(100, affection + a.gain + (combo >= 5 ? 1 : 0));
-    burst(a.key === 'joke' || a.key === 'poke' ? 'star' : 'heart', combo >= 5 ? 14 : 8);
+    mood = a.mood; moodAt = now;
+    affection = Math.min(100, affection + a.gain);
+    burst(a.key === 'joke' || a.key === 'poke' ? 'star' : 'heart', 8);
     play(a.key);
     app.vibrate && app.vibrate();
     if (affection >= 100 && !celebrated) {
@@ -429,7 +427,7 @@ function createScene() {
         press = null; pressId = null; app.invalidate();
         if (!was || !same) return;
         if (was === 'again' && hit(p, againBtn)) {
-          affection = 55; celebrated = false; combo = 0;
+          affection = 55; celebrated = false;
           talk = '那再陪我玩一会儿'; talkAt = performance.now(); mood = 'happy'; moodAt = talkAt;
           return;
         }
@@ -442,9 +440,9 @@ function createScene() {
       if (!app) return;
       const now = performance.now();
       drawBg(ctx, app);
-      drawTitle(ctx, app, 300, 104, .9);
+      drawTitle(ctx, app, 300, 92, .85);
       // 好感度条
-      const barX = 60, barY = 196, barW = 480, barH = 40;
+      const barX = 60, barY = 172, barW = 480, barH = 40;
       ctx.fillStyle = INK; rr(ctx, barX, barY + 5, barW, barH, 20); ctx.fill();
       ctx.fillStyle = '#fffdf3'; rr(ctx, barX, barY, barW, barH, 20); ctx.fill();
       ctx.strokeStyle = INK; ctx.lineWidth = 4; rr(ctx, barX, barY, barW, barH, 20); ctx.stroke();
@@ -456,14 +454,11 @@ function createScene() {
       }
       drawHeart(ctx, barX + 30, barY + barH / 2, 17, '#ff5f86');
       text(ctx, '好感度 ' + affection + ' · ' + titleNow(), barX + barW / 2 + 16, barY + barH / 2 + 1, 27, INK, app.font);
-      if (combo >= 3 && now - lastActAt < 1600) {
-        text(ctx, '连击 x' + combo, 300, 282, 40, '#ff6f91', app.font, '#fffdf3', 7);
-      }
       const squashT = (now - actAt) / 420;
       const squash = squashT < 1 ? Math.sin(squashT * Math.PI) : 0;
       const jump = celebrated ? Math.abs(Math.sin((now - celebrateAt) / 260)) * 46 : 0;
       drawPet(ctx, app, mood, moodAt, PET.cx, PET.bottom, PET.h, squash, jump);
-      drawBubble(ctx, app, 316, 330, 278, 104, talk, Math.min(1, (now - talkAt) / 260));
+      drawBubble(ctx, app, 316, 292, 278, 104, talk, Math.min(1, (now - talkAt) / 260));
       particles = particles.filter(pt => now - pt.born < pt.life);
       for (const pt of particles) {
         const t = (now - pt.born) / 1000;
@@ -474,10 +469,10 @@ function createScene() {
       }
       ctx.globalAlpha = 1;
       if (celebrated) {
-        ctx.fillStyle = 'rgba(255,253,243,.94)'; rr(ctx, 70, 830, 460, 150, 34); ctx.fill();
-        ctx.strokeStyle = INK; ctx.lineWidth = 5; rr(ctx, 70, 830, 460, 150, 34); ctx.stroke();
-        text(ctx, '好感度满啦！', 300, 878, 42, '#ff6f91', app.font);
-        text(ctx, '称号：奶蛙最好的朋友', 300, 934, 32, INK, app.font);
+        ctx.fillStyle = 'rgba(255,253,243,.94)'; rr(ctx, 70, 725, 460, 150, 34); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 5; rr(ctx, 70, 725, 460, 150, 34); ctx.stroke();
+        text(ctx, '好感度满啦！', 300, 773, 42, '#ff6f91', app.font);
+        text(ctx, '称号：奶蛙最好的朋友', 300, 829, 32, INK, app.font);
         drawButton(ctx, app, againBtn, '再陪它玩一轮', 'pink', press === 'again');
       }
       for (const b of btns) drawActionButton(ctx, app, b.rect, b.label, b.color, b.icon, press === b.key);
