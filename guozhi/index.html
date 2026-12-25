@@ -263,7 +263,8 @@ function createScene() {
   let shownColor = mixColor([0, 0, 0]), shownLevel = 0.32;
   let drops = [], particles = [], wobbleAt = -9999, judgeAt = 0;
   let audios = null, bgm = null, bgmOn = true, bgmStarted = false;
-  const musicBtn = { left: 18, top: 144, width: 88, height: 88 };
+  // 音乐开关放在目标卡左侧（top 320），避开顶部频道栏左上角的菜单按钮，避免首屏样式检查被遮挡。
+  const musicBtn = { left: 18, top: 320, width: 88, height: 88 };
   const mainBtn = { left: 150, top: 1250, width: 292, height: 104 };
   const clearBtn = { left: 458, top: 1250, width: 112, height: 104 };
 
@@ -381,15 +382,16 @@ function createScene() {
       drawFruit(ctx, 1, CX + 168, 200, 34);
       text(ctx, '照着目标色，点水果调一杯', CX, 266, 31, '#8a6a4a', app.font);
 
-      // 音乐开关
+      // 音乐开关（绘制坐标跟随 musicBtn 命中区，避免移位后图文不一致）
+      const mx = musicBtn.left + musicBtn.width / 2, my = musicBtn.top + musicBtn.height / 2;
       ctx.fillStyle = 'rgba(255,253,243,.94)';
-      ctx.beginPath(); ctx.arc(62, 188, 42, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, 42, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; ctx.stroke();
       ctx.strokeStyle = bgmOn ? '#f2784b' : '#b08968'; ctx.fillStyle = bgmOn ? '#f2784b' : '#b08968';
       ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.ellipse(52, 204, 13, 10, -.4, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(64, 202); ctx.lineTo(64, 164); ctx.quadraticCurveTo(82, 170, 80, 186); ctx.stroke();
-      if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(36, 162); ctx.lineTo(90, 216); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(mx - 10, my + 16, 13, 10, -.4, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(mx + 2, my + 14); ctx.lineTo(mx + 2, my - 24); ctx.quadraticCurveTo(mx + 20, my - 18, mx + 18, my - 2); ctx.stroke();
+      if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(mx - 26, my - 26); ctx.lineTo(mx + 28, my + 28); ctx.stroke(); }
 
       // 总分 pill（右上）
       const total = scores.reduce((a, b) => a + b, 0);
