@@ -87,7 +87,7 @@ function drawGlass(ctx, cx, top, w, h, color, level, t, opts) {
   if (o.straw) {
     ctx.save();
     ctx.translate(cx + w * 0.16, top + h * 0.34); ctx.rotate(0.24);
-    const sw = w * 0.085, sh = h * 0.78;
+    const sw = w * 0.085, sh = h * 0.78 * (o.strawScale || 1);
     ctx.fillStyle = '#ff7d9c'; rr(ctx, -sw / 2, -sh, sw, sh, sw / 2); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     for (let i = 0; i < 6; i++) { ctx.save(); ctx.translate(0, -sh + 26 + i * sh / 6); ctx.rotate(-0.5); ctx.fillRect(-sw / 2, -7, sw, 13); ctx.restore(); }
@@ -231,23 +231,23 @@ function drawFruit(ctx, kind, x, y, r) {
   ctx.restore();
 }
 
-// 纯 Feed 模式：《调果汁颜色》刷到就能玩，首屏一眼懂：照着目标色点水果调一杯。
-// 简约不简单：干净背景 + 大玻璃杯主体居中 + 三个大水果按钮，5 轮打分结算称号。
-// Feed 只用独立单击；水果按钮直径 156、主按钮高 104，右缘 <=604 避右侧互动列，底边 1234 留文案区。
+// 纯 Feed 模式：《调果汁颜色》开场只留大果汁杯、一句话和大按钮，点一下进入游玩。
+// 游玩屏只留目标色、果汁杯、水果与完成按钮，避免文字堆叠和宿主栏遮挡。
+// Feed 只用独立单击；可点元素右缘 <=604 避右侧互动列，底边 <=1354 留文案区。
 
 const ROUNDS = [
-  { name: '西瓜红', recipe: [4, 1, 0], hint: '红多一点，黄来提亮' },
-  { name: '橙子汽水', recipe: [3, 3, 0], hint: '红黄对半，刚刚好' },
-  { name: '青提绿', recipe: [0, 3, 2], hint: '黄加蓝，变出绿' },
-  { name: '葡萄紫', recipe: [3, 0, 3], hint: '红蓝对半，紫得正' },
-  { name: '蜜桃粉', recipe: [5, 2, 1], hint: '红打底，黄蓝各来一点' },
+  { name: '西瓜红', recipe: [4, 1, 0] },
+  { name: '橙子汽水', recipe: [3, 3, 0] },
+  { name: '青提绿', recipe: [0, 3, 2] },
+  { name: '葡萄紫', recipe: [3, 0, 3] },
+  { name: '蜜桃粉', recipe: [5, 2, 1] },
 ];
 const FRUITS = [
   { label: '草莓', x: 196 }, { label: '芒果', x: 360 }, { label: '蓝莓', x: 524 },
 ];
 const FRUIT_Y = 1148, FRUIT_R = 78;
 const MAX_DROPS = 10;
-const GLASS = { cx: CX, top: 492, w: 368, h: 500 };
+const GLASS = { cx: CX, top: 530, w: 368, h: 480 };
 
 function gradeOf(s) {
   return s >= 95 ? '完美复刻' : s >= 85 ? '超接近' : s >= 70 ? '有点像了' : '颜色跑偏啦';
@@ -258,13 +258,14 @@ function titleOf(total) {
 
 function createScene() {
   let app = null, press = null, pressId = null;
-  let state = 'play'; // play | judged | done
+  let state = 'intro'; // intro | play | judged | done
   let roundIdx = 0, counts = [0, 0, 0], scores = [], lastScore = 0;
   let shownColor = mixColor([0, 0, 0]), shownLevel = 0.32;
   let drops = [], particles = [], wobbleAt = -9999, judgeAt = 0;
   let audios = null, bgm = null, bgmOn = true, bgmStarted = false;
-  // 音乐开关放在目标卡左侧（top 320），避开顶部频道栏左上角的菜单按钮，避免首屏样式检查被遮挡。
-  const musicBtn = { left: 18, top: 320, width: 88, height: 88 };
+  // 音乐开关下移到画面中段左侧，避开顶部频道栏，也不挤占目标色区域。
+  const musicBtn = { left: 24, top: 470, width: 88, height: 88 };
+  const startBtn = { left: 165, top: 1160, width: 390, height: 118 };
   const mainBtn = { left: 150, top: 1250, width: 292, height: 104 };
   const clearBtn = { left: 458, top: 1250, width: 112, height: 104 };
 
@@ -335,6 +336,45 @@ function createScene() {
 
   function hitRect(p, r) { return p.x >= r.left && p.x <= r.left + r.width && p.y >= r.top && p.y <= r.top + r.height; }
 
+  function drawMusicButton(ctx) {
+    const mx = musicBtn.left + musicBtn.width / 2, my = musicBtn.top + musicBtn.height / 2;
+    ctx.fillStyle = 'rgba(255,253,243,.94)';
+    ctx.beginPath(); ctx.arc(mx, my, 42, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = bgmOn ? '#f2784b' : '#b08968'; ctx.fillStyle = bgmOn ? '#f2784b' : '#b08968';
+    ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(mx - 10, my + 16, 13, 10, -.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(mx + 2, my + 14); ctx.lineTo(mx + 2, my - 24); ctx.quadraticCurveTo(mx + 20, my - 18, mx + 18, my - 2); ctx.stroke();
+    if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(mx - 26, my - 26); ctx.lineTo(mx + 28, my + 28); ctx.stroke(); }
+  }
+
+  function drawPrimaryButton(ctx, rect, label, pressed, now) {
+    const pulse = pressed ? 0.97 : 1 + Math.sin(now / 620) * 0.008;
+    ctx.save();
+    ctx.translate(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    ctx.scale(pulse, pulse);
+    ctx.translate(-rect.width / 2, -rect.height / 2);
+    const g = ctx.createLinearGradient(0, 0, 0, rect.height);
+    g.addColorStop(0, '#ff9d5c'); g.addColorStop(1, '#f2603c');
+    ctx.fillStyle = 'rgba(150,70,30,.3)'; rr(ctx, 0, 8, rect.width, rect.height, rect.height / 2); ctx.fill();
+    ctx.fillStyle = g; rr(ctx, 0, 0, rect.width, rect.height, rect.height / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(ctx, 14, 10, rect.width - 28, 34, 17); ctx.fill();
+    text(ctx, label, rect.width / 2, rect.height / 2 + 2, 46, '#ffffff', app.font, 'rgba(160,60,20,.55)', 7);
+    ctx.restore();
+  }
+
+  function drawParticles(ctx, now) {
+    particles = particles.filter(pt => now - pt.born < pt.life);
+    for (const pt of particles) {
+      const age = (now - pt.born) / pt.life;
+      const x = pt.x + pt.vx * age * 0.7, y = pt.y + pt.vy * age * 0.7 + 260 * age * age;
+      ctx.globalAlpha = 1 - age;
+      if (pt.star) drawStar(ctx, x, y, pt.s, '#ffb020', age * 4);
+      else { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(x, y, pt.s * (1 - age * 0.5), 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+  }
+
   return {
     mount(host) { app = host; press = null; },
     unmount() { try { if (bgm) bgm.pause(); } catch (e) {} bgmStarted = false; app = null; press = null; },
@@ -351,6 +391,10 @@ function createScene() {
           app.invalidate(); return;
         }
         startBgm();
+        if (state === 'intro') {
+          if (hitRect(p, startBtn)) { press = 'start'; pressId = e.pointerId; app.invalidate(); }
+          return;
+        }
         if (state === 'play') {
           for (let k = 0; k < 3; k++) {
             if (Math.hypot(p.x - FRUITS[k].x, p.y - FRUIT_Y) <= FRUIT_R + 6) { press = 'fruit' + k; pressId = e.pointerId; addDrop(k, now); return; }
@@ -362,8 +406,15 @@ function createScene() {
       if (type === 'pointerup') {
         const was = press, same = pressId === e.pointerId;
         press = null; pressId = null; app.invalidate();
-        if (was === 'main' && same && hitRect(p, mainBtn)) {
-          if (state === 'play') judge(now);
+        if (was === 'start' && same && hitRect(p, startBtn) && state === 'intro') {
+          state = 'play';
+          play('drop');
+          burst(CX, 560, css(targetColor()), 18);
+          app.vibrate && app.vibrate();
+          app.invalidate();
+        } else if (was === 'main' && same && hitRect(p, mainBtn)) {
+          if (state === 'play' && totalDrops() > 0) judge(now);
+          else if (state === 'play') { wobbleAt = now; app.invalidate(); }
           else if (state === 'judged') nextRound();
           else restart();
         }
@@ -376,42 +427,31 @@ function createScene() {
       app.applyDesignTransform(ctx);
       drawBg(ctx, app);
 
-      // 标题
-      text(ctx, '调果汁', CX, 204, 72, INK, app.font, 'rgba(255,255,255,.9)', 10);
-      drawFruit(ctx, 0, CX - 168, 200, 34);
-      drawFruit(ctx, 1, CX + 168, 200, 34);
-      text(ctx, '照着目标色，点水果调一杯', CX, 266, 31, '#8a6a4a', app.font);
-
-      // 音乐开关（绘制坐标跟随 musicBtn 命中区，避免移位后图文不一致）
-      const mx = musicBtn.left + musicBtn.width / 2, my = musicBtn.top + musicBtn.height / 2;
-      ctx.fillStyle = 'rgba(255,253,243,.94)';
-      ctx.beginPath(); ctx.arc(mx, my, 42, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.strokeStyle = bgmOn ? '#f2784b' : '#b08968'; ctx.fillStyle = bgmOn ? '#f2784b' : '#b08968';
-      ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.ellipse(mx - 10, my + 16, 13, 10, -.4, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(mx + 2, my + 14); ctx.lineTo(mx + 2, my - 24); ctx.quadraticCurveTo(mx + 20, my - 18, mx + 18, my - 2); ctx.stroke();
-      if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(mx - 26, my - 26); ctx.lineTo(mx + 28, my + 28); ctx.stroke(); }
-
-      // 总分 pill（右上）
       const total = scores.reduce((a, b) => a + b, 0);
-      ctx.fillStyle = 'rgba(255,253,243,.94)'; rr(ctx, 472, 156, 128, 62, 31); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; rr(ctx, 472, 156, 128, 62, 31); ctx.stroke();
-      drawStar(ctx, 502, 187, 15, '#ffb020', 0.3);
-      text(ctx, String(total), 548, 188, 34, INK, app.font);
 
-      // 目标卡（居中）：小杯目标色 + 名字 + 提示 + 轮次点
-      const card = { left: 150, top: 302, width: 420, height: 150 };
+      // 开场屏：只保留一句话、大果汁杯和大按钮，信息避开顶部频道栏。
+      if (state === 'intro') {
+        const bob = Math.sin(now / 720) * 7;
+        drawGlass(ctx, CX, 520 + bob, 380, 530, targetColor(), 0.84, now, { straw: true, strawScale: 0.58, ice: true, bubbles: true, garnish: true });
+        text(ctx, '照着目标色调果汁', CX, 356, 52, INK, app.font, 'rgba(255,255,255,.92)', 9);
+        drawMusicButton(ctx);
+        drawPrimaryButton(ctx, startBtn, '调一杯', press === 'start', now);
+        drawParticles(ctx, now);
+        return;
+      }
+
+      drawMusicButton(ctx);
+
+      // 目标色：只显示小杯、颜色名和轮次点，不再堆提示文字。
+      const card = { left: 150, top: 322, width: 420, height: 136 };
       ctx.fillStyle = 'rgba(120,70,30,.14)'; rr(ctx, card.left, card.top + 7, card.width, card.height, 36); ctx.fill();
       ctx.fillStyle = '#fffdf6'; rr(ctx, card.left, card.top, card.width, card.height, 36); ctx.fill();
       ctx.strokeStyle = 'rgba(220,180,130,.8)'; ctx.lineWidth = 3; rr(ctx, card.left, card.top, card.width, card.height, 36); ctx.stroke();
-      drawGlass(ctx, 238, 326, 104, 108, targetColor(), 0.82, now, {});
-      text(ctx, '目标色', 408, 342, 27, '#a07a52', app.font);
-      text(ctx, target().name, 408, 386, 46, INK, app.font);
-      text(ctx, target().hint, CX, 476, 28, '#a07a52', app.font);
+      drawGlass(ctx, 238, 340, 96, 100, targetColor(), 0.82, now, {});
+      text(ctx, target().name, 408, 382, 48, INK, app.font);
       for (let i = 0; i < ROUNDS.length; i++) {
         ctx.fillStyle = i < roundIdx || state !== 'play' && i === roundIdx ? '#f2784b' : i === roundIdx ? '#ffb020' : 'rgba(190,160,120,.4)';
-        ctx.beginPath(); ctx.arc(CX + (i - 2) * 34, 316 - 24, i === roundIdx ? 10 : 8, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(408 + (i - 2) * 30, 432, i === roundIdx ? 9 : 7, 0, 7); ctx.fill();
       }
 
       // 大玻璃杯（主体居中，颜色/液面平滑过渡，点滴时轻晃）
@@ -424,7 +464,7 @@ function createScene() {
       ctx.translate(CX, GLASS.top + GLASS.h);
       ctx.rotate(Math.sin(now / 55) * 0.012 * wob);
       ctx.translate(-CX, -(GLASS.top + GLASS.h));
-      drawGlass(ctx, GLASS.cx, GLASS.top, GLASS.w, GLASS.h, shownColor, shownLevel, now, { straw: true, ice: true, bubbles: true, garnish: true });
+      drawGlass(ctx, GLASS.cx, GLASS.top, GLASS.w, GLASS.h, shownColor, shownLevel, now, { straw: true, strawScale: 0.55, ice: true, bubbles: true, garnish: true });
       ctx.restore();
 
       // 判定结果印章
@@ -476,28 +516,14 @@ function createScene() {
       }
 
       // 主按钮 + 清空
-      const mainLabel = state === 'play' ? (totalDrops() === 0 ? '先点水果加色' : '完成调制') :
+      const mainLabel = state === 'play' ? '调好了' :
         state === 'judged' ? (roundIdx >= ROUNDS.length - 1 ? '看结果' : '下一杯') : '再来一局';
-      const mg = ctx.createLinearGradient(0, mainBtn.top, 0, mainBtn.top + mainBtn.height);
-      mg.addColorStop(0, '#ff9d5c'); mg.addColorStop(1, '#f2603c');
-      ctx.fillStyle = 'rgba(150,70,30,.3)'; rr(ctx, mainBtn.left, mainBtn.top + 8, mainBtn.width, mainBtn.height, 52); ctx.fill();
-      ctx.fillStyle = mg; rr(ctx, mainBtn.left, mainBtn.top, mainBtn.width, mainBtn.height, 52); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(ctx, mainBtn.left + 14, mainBtn.top + 10, mainBtn.width - 28, 34, 17); ctx.fill();
-      text(ctx, mainLabel, mainBtn.left + mainBtn.width / 2, mainBtn.top + mainBtn.height / 2 + 2, 44, '#ffffff', app.font, 'rgba(160,60,20,.55)', 7);
+      drawPrimaryButton(ctx, mainBtn, mainLabel, press === 'main', now);
       ctx.fillStyle = 'rgba(255,253,246,.95)'; rr(ctx, clearBtn.left, clearBtn.top, clearBtn.width, clearBtn.height, 52); ctx.fill();
       ctx.strokeStyle = 'rgba(190,150,105,.8)'; ctx.lineWidth = 4; rr(ctx, clearBtn.left, clearBtn.top, clearBtn.width, clearBtn.height, 52); ctx.stroke();
       text(ctx, '清空', clearBtn.left + clearBtn.width / 2, clearBtn.top + clearBtn.height / 2 + 2, 38, '#8a6a4a', app.font);
 
-      // 粒子
-      particles = particles.filter(pt => now - pt.born < pt.life);
-      for (const pt of particles) {
-        const age = (now - pt.born) / pt.life;
-        const x = pt.x + pt.vx * age * 0.7, y = pt.y + pt.vy * age * 0.7 + 260 * age * age;
-        ctx.globalAlpha = 1 - age;
-        if (pt.star) drawStar(ctx, x, y, pt.s, '#ffb020', age * 4);
-        else { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(x, y, pt.s * (1 - age * 0.5), 0, 7); ctx.fill(); }
-        ctx.globalAlpha = 1;
-      }
+      drawParticles(ctx, now);
 
       // 结算卡
       if (state === 'done') {
@@ -506,7 +532,7 @@ function createScene() {
         ctx.fillStyle = '#fffdf6'; rr(ctx, card2.left, card2.top, card2.width, card2.height, 48); ctx.fill();
         ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 6; rr(ctx, card2.left, card2.top, card2.width, card2.height, 48); ctx.stroke();
         text(ctx, '调制完成', CX, card2.top + 74, 54, INK, app.font);
-        drawGlass(ctx, CX, card2.top + 122, 190, 216, mixColor(counts), 0.85, now, { straw: true, garnish: true });
+        drawGlass(ctx, CX, card2.top + 122, 190, 216, mixColor(counts), 0.85, now, { straw: true, strawScale: 0.55, garnish: true });
         text(ctx, titleOf(total), CX, card2.top + 398, 62, '#f2603c', app.font, 'rgba(255,240,210,.95)', 9);
         text(ctx, '总分 ' + total + ' / 500', CX, card2.top + 462, 40, INK, app.font);
         drawStar(ctx, card2.left + 62, card2.top + 70, 24, '#ffb020', now / 700);
