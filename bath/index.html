@@ -475,7 +475,7 @@ function createScene() {
   let spots = [], particles = [], ripples = [], scrubbing = [];
   let talk = '身上好多泥巴\n帮我洗洗嘛', talkAt = 0, lineIdx = 0;
   let mood = 'dirty', moodUntil = 0, actAt = -9999;
-  let mainBtn = null, audios = null, scrubAlt = false;
+  let mainBtn = null, audios = null, scrubAlt = false, lastSparkle = 0;
   let bgm = null, bgmOn = true, bgmStarted = false;
   const musicBtn = { left: 18, top: 24, width: 88, height: 88 };
   function startBgm() {
@@ -573,16 +573,210 @@ function createScene() {
     return t;
   }
 
-  function drawMiniFrog(ctx, cx, cy, dirty) {
-    // 前后对比也用精灵帧：脏=蔫帧12+泥巴，净=大笑帧5+闪光
-    drawSpriteTile(ctx, dirty ? 0 : 15, cx, cy + 78, 168);
+  function drawMiniFrog(ctx, cx, bottomY, dirty, now) {
+    // 前后对比也用精灵帧：脏=正脸帧0+泥巴，净=开心帧15+闪光；放大到 182 高看得清
+    const bob = dirty ? 0 : Math.abs(Math.sin(now / 420 * Math.PI)) * 6;
+    drawSpriteTile(ctx, dirty ? 0 : 15, cx, bottomY - bob, 182);
     if (dirty) {
-      drawMud(ctx, cx - 44, cy - 58, 10, 1); drawMud(ctx, cx + 48, cy - 34, 9, 2);
-      drawMud(ctx, cx - 50, cy + 22, 9, 3); drawMud(ctx, cx + 40, cy + 52, 8, 4);
+      drawMud(ctx, cx - 48, bottomY - 140, 11, 1); drawMud(ctx, cx + 52, bottomY - 112, 10, 2);
+      drawMud(ctx, cx - 54, bottomY - 58, 10, 3); drawMud(ctx, cx + 44, bottomY - 28, 9, 4);
+      drawMud(ctx, cx - 6, bottomY - 164, 8, 5);
     } else {
-      drawStar(ctx, cx - 64, cy - 62, 14, '#ffcf3f'); drawStar(ctx, cx + 66, cy - 48, 12, '#ffcf3f');
-      drawBubbleIcon(ctx, cx, cy - 84, 15); drawBubbleIcon(ctx, cx - 42, cy - 74, 11); drawBubbleIcon(ctx, cx + 44, cy - 76, 11);
+      const tw = .65 + .35 * Math.sin(now / 230);
+      ctx.save(); ctx.globalAlpha = tw;
+      drawStar(ctx, cx - 72, bottomY - 150, 16, '#ffcf3f', now / 650);
+      drawStar(ctx, cx + 74, bottomY - 132, 14, '#ffcf3f', -now / 750);
+      drawStar(ctx, cx + 62, bottomY - 52, 11, '#ffd14a', now / 800);
+      ctx.restore();
+      drawBubbleIcon(ctx, cx, bottomY - 192, 16); drawBubbleIcon(ctx, cx - 46, bottomY - 180, 12); drawBubbleIcon(ctx, cx + 48, bottomY - 182, 12);
+      drawHeart(ctx, cx - 68, bottomY - 84, 14, '#ff9eb5');
     }
+  }
+
+  // 结算称号卡：渐变描边精美卡 + 缎带标题 + 前后对比相框 + 数据胶囊 + 烫金称号徽章。
+  // 卡片 116..604 居中避右侧互动列，顶边 676 不挡奶蛙脸，底边 1096 与按钮留间隙。
+  function drawResultCard(ctx, now) {
+    const cardW = 488, cardX = CX - cardW / 2, cardY = 676, cardH = 420;
+    const t = Math.min(1, (now - doneAt) / 440);
+    const ease = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2); // easeOutBack 轻弹入场
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 1.6);
+    ctx.translate(CX, cardY + cardH / 2); ctx.scale(.86 + .14 * ease, .86 + .14 * ease); ctx.translate(-CX, -(cardY + cardH / 2));
+    // 落影 + 外层渐变描边
+    ctx.fillStyle = 'rgba(70,130,155,.38)'; rr(ctx, cardX + 4, cardY + 14, cardW, cardH, 42); ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,205,.5)'; rr(ctx, cardX - 5, cardY - 4, cardW + 10, cardH + 10, 46); ctx.fill();
+    const border = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    border.addColorStop(0, '#ffd14a'); border.addColorStop(.38, '#ff9eb5'); border.addColorStop(.72, '#93d8f5'); border.addColorStop(1, '#ffd14a');
+    ctx.fillStyle = border; rr(ctx, cardX, cardY, cardW, cardH, 42); ctx.fill();
+    const inner = ctx.createLinearGradient(0, cardY, 0, cardY + cardH);
+    inner.addColorStop(0, '#fffef7'); inner.addColorStop(.55, '#fff7e8'); inner.addColorStop(1, '#ffeef4');
+    ctx.fillStyle = inner; rr(ctx, cardX + 8, cardY + 8, cardW - 16, cardH - 16, 36); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,44,30,.75)'; ctx.lineWidth = 3.5; rr(ctx, cardX + 8, cardY + 8, cardW - 16, cardH - 16, 36); ctx.stroke();
+    // 内圈点点缝线（手动圆点，避开容器不支持的虚线 API）
+    ctx.fillStyle = 'rgba(230,170,90,.75)';
+    for (let x = cardX + 34; x <= cardX + cardW - 34; x += 26) {
+      ctx.beginPath(); ctx.arc(x, cardY + 24, 3.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, cardY + cardH - 24, 3.2, 0, 7); ctx.fill();
+    }
+    for (let y = cardY + 50; y <= cardY + cardH - 50; y += 26) {
+      ctx.beginPath(); ctx.arc(cardX + 24, y, 3.2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(cardX + cardW - 24, y, 3.2, 0, 7); ctx.fill();
+    }
+    // 四角星星泡泡装饰
+    const tw = .7 + .3 * Math.sin(now / 260);
+    ctx.save(); ctx.globalAlpha *= tw;
+    drawStar(ctx, cardX + 42, cardY + 46, 17, '#ffcf3f', now / 700);
+    drawStar(ctx, cardX + cardW - 42, cardY + 46, 17, '#ffcf3f', -now / 700);
+    drawBubbleIcon(ctx, cardX + 40, cardY + cardH - 44, 14);
+    drawHeart(ctx, cardX + cardW - 40, cardY + cardH - 44, 15, '#ff9eb5');
+    ctx.restore();
+    // 缎带标题（压在卡片顶边中央）
+    const ribW = 330, ribX = CX - ribW / 2, ribY = cardY - 8, ribH = 66;
+    ctx.fillStyle = '#e05a7d';
+    for (const dir of [-1, 1]) { // 缎带折尾
+      ctx.beginPath();
+      const ex = CX + dir * (ribW / 2);
+      ctx.moveTo(ex, ribY + 12); ctx.lineTo(ex + dir * 34, ribY + 22); ctx.lineTo(ex + dir * 20, ribY + ribH / 2);
+      ctx.lineTo(ex + dir * 34, ribY + ribH - 10); ctx.lineTo(ex, ribY + ribH - 4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,44,30,.6)'; ctx.lineWidth = 3.5; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(160,60,90,.35)'; rr(ctx, ribX + 3, ribY + 8, ribW, ribH, 33); ctx.fill();
+    const rib = ctx.createLinearGradient(0, ribY, 0, ribY + ribH);
+    rib.addColorStop(0, '#ffb3c6'); rib.addColorStop(.5, '#ff8fab'); rib.addColorStop(1, '#ff6f91');
+    ctx.fillStyle = rib; rr(ctx, ribX, ribY, ribW, ribH, 33); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.5; rr(ctx, ribX, ribY, ribW, ribH, 33); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.ellipse(CX, ribY + 15, ribW * .36, 10, 0, 0, 7); ctx.fill();
+    drawStar(ctx, ribX + 36, ribY + ribH / 2, 15, '#fff3c4', now / 600);
+    drawStar(ctx, ribX + ribW - 36, ribY + ribH / 2, 15, '#fff3c4', -now / 600);
+    text(ctx, '洗干净啦！', CX, ribY + ribH / 2 + 2, 42, '#ffffff', app.font, 'rgba(150,45,75,.9)', 7);
+    // 前后对比相框
+    const panY = cardY + 76, panH = 198, panW = 210;
+    for (const dirty of [true, false]) {
+      const pcx = dirty ? CX - 128 : CX + 128, px = pcx - panW / 2;
+      ctx.fillStyle = 'rgba(110,160,180,.3)'; rr(ctx, px + 3, panY + 7, panW, panH, 30); ctx.fill();
+      const pg = ctx.createLinearGradient(0, panY, 0, panY + panH);
+      if (dirty) { pg.addColorStop(0, '#e8e2d4'); pg.addColorStop(1, '#cfc4ae'); }
+      else { pg.addColorStop(0, '#fff6d8'); pg.addColorStop(.6, '#ffe9f0'); pg.addColorStop(1, '#d8f2ee'); }
+      ctx.fillStyle = pg; rr(ctx, px, panY, panW, panH, 30); ctx.fill();
+      ctx.strokeStyle = dirty ? 'rgba(120,95,65,.8)' : '#e8a13c'; ctx.lineWidth = 4; rr(ctx, px, panY, panW, panH, 30); ctx.stroke();
+      if (!dirty) { // 干净相框放射光
+        ctx.save(); ctx.globalAlpha = .16 + .07 * Math.sin(now / 500);
+        ctx.fillStyle = '#ffd14a';
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + now / 2600;
+          ctx.beginPath(); ctx.moveTo(pcx, panY + 96);
+          ctx.lineTo(pcx + Math.cos(a - .14) * 118, panY + 96 + Math.sin(a - .14) * 118);
+          ctx.lineTo(pcx + Math.cos(a + .14) * 118, panY + 96 + Math.sin(a + .14) * 118);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(140,110,75,.35)';
+        for (const [dx, dy2, r] of [[-78, 34, 9], [76, 52, 7], [-64, 150, 8], [82, 138, 6], [30, 26, 6]]) {
+          ctx.beginPath(); ctx.arc(pcx + dx, panY + dy2, r, 0, 7); ctx.fill();
+        }
+      }
+      drawMiniFrog(ctx, pcx, panY + panH - 40, dirty, now);
+      // 相框底部标签胶囊
+      const labW = 116, labY = panY + panH - 30;
+      ctx.fillStyle = dirty ? '#a98a63' : '#ff8fab'; rr(ctx, pcx - labW / 2, labY - 19, labW, 38, 19); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,44,30,.65)'; ctx.lineWidth = 3.5; rr(ctx, pcx - labW / 2, labY - 19, labW, 38, 19); ctx.stroke();
+      text(ctx, dirty ? '洗之前' : '洗之后', pcx, labY + 1, 26, '#ffffff', app.font, 'rgba(74,44,30,.55)', 4);
+    }
+    // 中央金币箭头徽章
+    const arrY = panY + panH / 2;
+    ctx.fillStyle = 'rgba(160,110,30,.35)'; ctx.beginPath(); ctx.arc(CX + 2, arrY + 5, 30, 0, 7); ctx.fill();
+    const coin = ctx.createRadialGradient(CX - 10, arrY - 12, 6, CX, arrY, 32);
+    coin.addColorStop(0, '#fff3c4'); coin.addColorStop(.6, '#ffd14a'); coin.addColorStop(1, '#e8a13c');
+    ctx.fillStyle = coin; ctx.beginPath(); ctx.arc(CX, arrY, 30, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a86e14'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(CX, arrY, 23, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#8a5a10'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(CX - 13, arrY); ctx.lineTo(CX + 10, arrY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CX - 1, arrY - 11); ctx.lineTo(CX + 13, arrY); ctx.lineTo(CX - 1, arrY + 11); ctx.stroke();
+    // 数据胶囊：干净度 / 用时
+    const statY = cardY + 288, statH = 46, statW = 224;
+    const stats = [
+      { cx: CX - 120, icon: 'bubble', label: '干净度 100%' },
+      { cx: CX + 120, icon: 'star', label: '用时 ' + elapsedSec() + ' 秒' },
+    ];
+    for (const st of stats) {
+      ctx.fillStyle = 'rgba(110,180,200,.28)'; rr(ctx, st.cx - statW / 2 + 2, statY + 5, statW, statH, 23); ctx.fill();
+      const sg = ctx.createLinearGradient(0, statY, 0, statY + statH);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#e3f4fb');
+      ctx.fillStyle = sg; rr(ctx, st.cx - statW / 2, statY, statW, statH, 23); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,150,175,.75)'; ctx.lineWidth = 3.5; rr(ctx, st.cx - statW / 2, statY, statW, statH, 23); ctx.stroke();
+      if (st.icon === 'bubble') drawBubbleIcon(ctx, st.cx - statW / 2 + 34, statY + statH / 2, 15);
+      else drawStar(ctx, st.cx - statW / 2 + 34, statY + statH / 2, 15, '#ffcf3f', .4);
+      text(ctx, st.label, st.cx + 18, statY + statH / 2 + 1, 28, INK, app.font);
+    }
+    // 烫金称号徽章
+    const badW = 444, badX = CX - badW / 2, badY = cardY + 344, badH = 62;
+    ctx.fillStyle = 'rgba(160,110,30,.4)'; rr(ctx, badX + 3, badY + 7, badW, badH, 31); ctx.fill();
+    const gold = ctx.createLinearGradient(0, badY, 0, badY + badH);
+    gold.addColorStop(0, '#fff0b3'); gold.addColorStop(.45, '#ffd14a'); gold.addColorStop(.55, '#f5b921'); gold.addColorStop(1, '#ffe27a');
+    ctx.fillStyle = gold; rr(ctx, badX, badY, badW, badH, 31); ctx.fill();
+    ctx.strokeStyle = '#a86e14'; ctx.lineWidth = 4.5; rr(ctx, badX, badY, badW, badH, 31); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.5; rr(ctx, badX + 7, badY + 7, badW - 14, badH - 14, 25); ctx.stroke();
+    // 扫光
+    const sweep = ((now / 1900) % 1.6) - .3;
+    ctx.save(); ctx.globalAlpha = .35;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    const sx = badX + badW * sweep;
+    ctx.moveTo(sx, badY + badH); ctx.lineTo(sx + 42, badY); ctx.lineTo(sx + 82, badY); ctx.lineTo(sx + 40, badY + badH);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    // 左侧星星奖章
+    const medX = badX + 42, medY = badY + badH / 2;
+    ctx.fillStyle = '#e05a7d';
+    ctx.beginPath(); ctx.moveTo(medX - 12, medY + 16); ctx.lineTo(medX - 20, medY + 40); ctx.lineTo(medX - 2, medY + 32); ctx.lineTo(medX + 6, medY + 42); ctx.lineTo(medX + 12, medY + 16); ctx.closePath(); ctx.fill();
+    const med = ctx.createRadialGradient(medX - 8, medY - 10, 5, medX, medY, 28);
+    med.addColorStop(0, '#fff8dc'); med.addColorStop(.65, '#ffd14a'); med.addColorStop(1, '#e8a13c');
+    ctx.fillStyle = med; ctx.beginPath(); ctx.arc(medX, medY, 27, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a86e14'; ctx.lineWidth = 4; ctx.stroke();
+    drawStar(ctx, medX, medY + 1, 16, '#fff3c4', .4);
+    // 称号烫金大字（过长自动缩小）
+    const title = '称号 · ' + titleNow();
+    let size = 36;
+    ctx.font = '800 ' + size + 'px ' + app.font;
+    while (ctx.measureText(title).width > badW - 118 && size > 24) { size -= 2; ctx.font = '800 ' + size + 'px ' + app.font; }
+    const tx = CX + 26, ty = badY + badH / 2 + 2;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(122,74,8,.95)'; ctx.lineWidth = 7; ctx.strokeText(title, tx, ty + 2);
+    const tg = ctx.createLinearGradient(0, ty - size / 2, 0, ty + size / 2);
+    tg.addColorStop(0, '#fff8dc'); tg.addColorStop(.5, '#ffe27a'); tg.addColorStop(1, '#c47f10');
+    ctx.fillStyle = tg; ctx.fillText(title, tx, ty);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText(title, tx, ty - 2);
+    ctx.restore();
+  }
+
+  // 精美再洗一轮按钮：渐变果冻 + 扫光 + 两侧泡泡，命中区仍用 mainBtn
+  function drawMainButton(ctx, now) {
+    const { left, top, width, height } = mainBtn;
+    const down = press === 'main' ? 5 : 0;
+    const bob = press === 'main' ? 0 : Math.sin(now / 620) * 2.5;
+    const y = top + down + bob;
+    ctx.fillStyle = 'rgba(50,110,140,.45)'; rr(ctx, left + 3, top + 12, width, height, 42); ctx.fill();
+    ctx.fillStyle = INK; rr(ctx, left, top + 7, width, height, 42); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + height);
+    g.addColorStop(0, '#bdeafd'); g.addColorStop(.5, '#7ccdf0'); g.addColorStop(1, '#3fa8d8');
+    ctx.fillStyle = g; rr(ctx, left, y, width, height, 42); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 5; rr(ctx, left, y, width, height, 42); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2.5; rr(ctx, left + 8, y + 8, width - 16, height - 16, 35); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.ellipse(left + width / 2, y + 18, width * .36, 12, 0, 0, 7); ctx.fill();
+    const sweep = ((now / 2100) % 1.7) - .35;
+    ctx.save(); ctx.globalAlpha = .3; ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    const sx = left + width * sweep;
+    ctx.moveTo(sx, y + height); ctx.lineTo(sx + 46, y); ctx.lineTo(sx + 88, y); ctx.lineTo(sx + 42, y + height);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    drawBubbleIcon(ctx, left + 46, y + height / 2, 17);
+    drawBubbleIcon(ctx, left + width - 46, y + height / 2, 17);
+    drawStar(ctx, left + 82, y + 26, 11, '#fff3c4', now / 700);
+    drawStar(ctx, left + width - 82, y + height - 26, 11, '#fff3c4', -now / 700);
+    text(ctx, '再洗一轮', left + width / 2, y + height / 2 + 2, 42, '#ffffff', app.font, 'rgba(35,95,130,.9)', 8);
   }
 
   return {
@@ -711,22 +905,13 @@ function createScene() {
       }
       ctx.globalAlpha = 1;
       if (state === 'done') {
-        // 前后对比庆祝卡（居中）
-        const cardW = 480, cardX = CX - cardW / 2, cardY = 806, cardH = 282;
-        ctx.fillStyle = 'rgba(110,180,200,.35)'; rr(ctx, cardX + 5, cardY + 9, cardW, cardH, 36); ctx.fill();
-        ctx.fillStyle = 'rgba(255,253,243,.97)'; rr(ctx, cardX, cardY, cardW, cardH, 36); ctx.fill();
-        ctx.strokeStyle = INK; ctx.lineWidth = 5; rr(ctx, cardX, cardY, cardW, cardH, 36); ctx.stroke();
-        text(ctx, '洗干净啦！', CX, cardY + 44, 44, '#ff6f91', app.font);
-        drawMiniFrog(ctx, CX - 128, cardY + 148, true);
-        drawMiniFrog(ctx, CX + 128, cardY + 148, false);
-        // 箭头
-        ctx.strokeStyle = '#3fa8d8'; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(CX - 42, cardY + 148); ctx.lineTo(CX + 34, cardY + 148); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(CX + 12, cardY + 126); ctx.lineTo(CX + 40, cardY + 148); ctx.lineTo(CX + 12, cardY + 170); ctx.stroke();
-        text(ctx, '洗之前', CX - 128, cardY + 238, 27, INK, app.font);
-        text(ctx, '洗之后', CX + 128, cardY + 238, 27, INK, app.font);
-        drawButton(ctx, app, mainBtn, '再洗一轮', 'sky', press === 'main');
-        text(ctx, '称号：' + titleNow(), CX, mainBtn.top - 34, 32, INK, app.font, 'rgba(255,253,243,.92)', 6);
+        // 结算时持续冒星星粒子（节流，避免粒子堆积）
+        if (now - lastSparkle > 650) {
+          lastSparkle = now;
+          burst(CX - 190 + Math.random() * 380, 596 + Math.random() * 50, 5);
+        }
+        drawResultCard(ctx, now);
+        drawMainButton(ctx, now);
       } else {
         text(ctx, '点泥巴块，刷干净它', CX, 1162, 31, INK, app.font, 'rgba(255,253,243,.92)', 6);
       }
