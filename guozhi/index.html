@@ -54,14 +54,14 @@ function mixColor(counts) {
 function drawBg(ctx, app) {
   const g = ctx.createLinearGradient(0, 0, 0, app.H);
   g.addColorStop(0, '#fff9ec'); g.addColorStop(0.55, '#fff1d9'); g.addColorStop(1, '#ffe7c7');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, app.W, app.H);
+  ctx.fillStyle = g; ctx.fillRect(-400, -600, app.W + 800, app.H + 1200);
   // 柔和大色块（简约装饰，不抢主体）
   const blobs = [[86, 300, 120, 'rgba(255,183,197,.35)'], [648, 470, 140, 'rgba(255,214,140,.4)'],
     [70, 1120, 130, 'rgba(168,220,255,.35)'], [656, 1240, 120, 'rgba(190,242,200,.4)'], [620, 150, 80, 'rgba(255,183,197,.3)']];
   for (const [x, y, r, c] of blobs) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
   // 桌面
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, 1238, app.W, app.H - 1238);
-  ctx.fillStyle = 'rgba(230,190,140,.5)'; ctx.fillRect(0, 1238, app.W, 4);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-400, 1358, app.W + 800, app.H - 758);
+  ctx.fillStyle = 'rgba(230,190,140,.5)'; ctx.fillRect(-400, 1358, app.W + 800, 4);
 }
 
 function drawStar(ctx, x, y, s, color, rot) {
@@ -245,9 +245,9 @@ const ROUNDS = [
 const FRUITS = [
   { label: '草莓', x: 196 }, { label: '芒果', x: 360 }, { label: '蓝莓', x: 524 },
 ];
-const FRUIT_Y = 1028, FRUIT_R = 78;
+const FRUIT_Y = 1148, FRUIT_R = 78;
 const MAX_DROPS = 10;
-const GLASS = { cx: CX, top: 372, w: 368, h: 500 };
+const GLASS = { cx: CX, top: 492, w: 368, h: 500 };
 
 function gradeOf(s) {
   return s >= 95 ? '完美复刻' : s >= 85 ? '超接近' : s >= 70 ? '有点像了' : '颜色跑偏啦';
@@ -263,9 +263,9 @@ function createScene() {
   let shownColor = mixColor([0, 0, 0]), shownLevel = 0.32;
   let drops = [], particles = [], wobbleAt = -9999, judgeAt = 0;
   let audios = null, bgm = null, bgmOn = true, bgmStarted = false;
-  const musicBtn = { left: 18, top: 24, width: 88, height: 88 };
-  const mainBtn = { left: 150, top: 1130, width: 292, height: 104 };
-  const clearBtn = { left: 458, top: 1130, width: 112, height: 104 };
+  const musicBtn = { left: 18, top: 144, width: 88, height: 88 };
+  const mainBtn = { left: 150, top: 1250, width: 292, height: 104 };
+  const clearBtn = { left: 458, top: 1250, width: 112, height: 104 };
 
   function startBgm() {
     try {
@@ -376,40 +376,40 @@ function createScene() {
       drawBg(ctx, app);
 
       // 标题
-      text(ctx, '调果汁', CX, 84, 72, INK, app.font, 'rgba(255,255,255,.9)', 10);
-      drawFruit(ctx, 0, CX - 168, 80, 34);
-      drawFruit(ctx, 1, CX + 168, 80, 34);
-      text(ctx, '照着目标色，点水果调一杯', CX, 146, 31, '#8a6a4a', app.font);
+      text(ctx, '调果汁', CX, 204, 72, INK, app.font, 'rgba(255,255,255,.9)', 10);
+      drawFruit(ctx, 0, CX - 168, 200, 34);
+      drawFruit(ctx, 1, CX + 168, 200, 34);
+      text(ctx, '照着目标色，点水果调一杯', CX, 266, 31, '#8a6a4a', app.font);
 
       // 音乐开关
       ctx.fillStyle = 'rgba(255,253,243,.94)';
-      ctx.beginPath(); ctx.arc(62, 68, 42, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(62, 188, 42, 0, 7); ctx.fill();
       ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; ctx.stroke();
       ctx.strokeStyle = bgmOn ? '#f2784b' : '#b08968'; ctx.fillStyle = bgmOn ? '#f2784b' : '#b08968';
       ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.ellipse(52, 84, 13, 10, -.4, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(64, 82); ctx.lineTo(64, 44); ctx.quadraticCurveTo(82, 50, 80, 66); ctx.stroke();
-      if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(36, 42); ctx.lineTo(90, 96); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(52, 204, 13, 10, -.4, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(64, 202); ctx.lineTo(64, 164); ctx.quadraticCurveTo(82, 170, 80, 186); ctx.stroke();
+      if (!bgmOn) { ctx.strokeStyle = '#e05a5a'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(36, 162); ctx.lineTo(90, 216); ctx.stroke(); }
 
       // 总分 pill（右上）
       const total = scores.reduce((a, b) => a + b, 0);
-      ctx.fillStyle = 'rgba(255,253,243,.94)'; rr(ctx, 472, 36, 128, 62, 31); ctx.fill();
-      ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; rr(ctx, 472, 36, 128, 62, 31); ctx.stroke();
-      drawStar(ctx, 502, 67, 15, '#ffb020', 0.3);
-      text(ctx, String(total), 548, 68, 34, INK, app.font);
+      ctx.fillStyle = 'rgba(255,253,243,.94)'; rr(ctx, 472, 156, 128, 62, 31); ctx.fill();
+      ctx.strokeStyle = 'rgba(160,120,80,.5)'; ctx.lineWidth = 3; rr(ctx, 472, 156, 128, 62, 31); ctx.stroke();
+      drawStar(ctx, 502, 187, 15, '#ffb020', 0.3);
+      text(ctx, String(total), 548, 188, 34, INK, app.font);
 
       // 目标卡（居中）：小杯目标色 + 名字 + 提示 + 轮次点
-      const card = { left: 150, top: 182, width: 420, height: 150 };
+      const card = { left: 150, top: 302, width: 420, height: 150 };
       ctx.fillStyle = 'rgba(120,70,30,.14)'; rr(ctx, card.left, card.top + 7, card.width, card.height, 36); ctx.fill();
       ctx.fillStyle = '#fffdf6'; rr(ctx, card.left, card.top, card.width, card.height, 36); ctx.fill();
       ctx.strokeStyle = 'rgba(220,180,130,.8)'; ctx.lineWidth = 3; rr(ctx, card.left, card.top, card.width, card.height, 36); ctx.stroke();
-      drawGlass(ctx, 238, 206, 104, 108, targetColor(), 0.82, now, {});
-      text(ctx, '目标色', 408, 222, 27, '#a07a52', app.font);
-      text(ctx, target().name, 408, 266, 46, INK, app.font);
-      text(ctx, target().hint, CX, 356, 28, '#a07a52', app.font);
+      drawGlass(ctx, 238, 326, 104, 108, targetColor(), 0.82, now, {});
+      text(ctx, '目标色', 408, 342, 27, '#a07a52', app.font);
+      text(ctx, target().name, 408, 386, 46, INK, app.font);
+      text(ctx, target().hint, CX, 476, 28, '#a07a52', app.font);
       for (let i = 0; i < ROUNDS.length; i++) {
         ctx.fillStyle = i < roundIdx || state !== 'play' && i === roundIdx ? '#f2784b' : i === roundIdx ? '#ffb020' : 'rgba(190,160,120,.4)';
-        ctx.beginPath(); ctx.arc(CX + (i - 2) * 34, 196 - 24, i === roundIdx ? 10 : 8, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(CX + (i - 2) * 34, 316 - 24, i === roundIdx ? 10 : 8, 0, 7); ctx.fill();
       }
 
       // 大玻璃杯（主体居中，颜色/液面平滑过渡，点滴时轻晃）
@@ -429,7 +429,7 @@ function createScene() {
       if (state === 'judged') {
         const pop = Math.min(1, (now - judgeAt) / 280);
         const scale = 0.6 + 0.4 * pop + Math.sin(pop * Math.PI) * 0.08;
-        ctx.save(); ctx.translate(CX, 618); ctx.rotate(-0.06); ctx.scale(scale, scale);
+        ctx.save(); ctx.translate(CX, 738); ctx.rotate(-0.06); ctx.scale(scale, scale);
         ctx.fillStyle = 'rgba(255,253,246,.96)'; rr(ctx, -190, -96, 380, 192, 40); ctx.fill();
         ctx.strokeStyle = css(targetColor()); ctx.lineWidth = 6; rr(ctx, -190, -96, 380, 192, 40); ctx.stroke();
         text(ctx, gradeOf(lastScore), 0, -48, 52, INK, app.font);
@@ -499,8 +499,8 @@ function createScene() {
 
       // 结算卡
       if (state === 'done') {
-        ctx.fillStyle = 'rgba(74,44,30,.38)'; ctx.fillRect(0, 0, app.W, app.H);
-        const card2 = { left: 116, top: 420, width: 488, height: 520 };
+        ctx.fillStyle = 'rgba(74,44,30,.38)'; ctx.fillRect(-400, -600, app.W + 800, app.H + 1200);
+        const card2 = { left: 116, top: 540, width: 488, height: 520 };
         ctx.fillStyle = '#fffdf6'; rr(ctx, card2.left, card2.top, card2.width, card2.height, 48); ctx.fill();
         ctx.strokeStyle = '#ffb020'; ctx.lineWidth = 6; rr(ctx, card2.left, card2.top, card2.width, card2.height, 48); ctx.stroke();
         text(ctx, '调制完成', CX, card2.top + 74, 54, INK, app.font);
